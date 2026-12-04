@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { ZodError } from "zod";
+import { runWithModelTrace } from "@/lib/llm/model-trace";
 
 /**
  * Consistent API response helpers + error wrapper.
@@ -30,7 +31,7 @@ type RouteHandler<A extends unknown[]> = (
 export function withErrorHandling<A extends unknown[]>(
   handler: RouteHandler<A>,
 ): RouteHandler<A> {
-  return async (req, ...args) => {
+  return async (req, ...args) => runWithModelTrace(async () => {
     try {
       return await handler(req, ...args);
     } catch (err) {
@@ -46,7 +47,7 @@ export function withErrorHandling<A extends unknown[]>(
       console.error("[api] unhandled error:", err);
       return fail(500, "Something went wrong");
     }
-  };
+  });
 }
 
 /** Parse JSON body or throw a 400. */

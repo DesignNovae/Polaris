@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 import { z } from "zod";
-import { generateGemmaText, getGemmaModelId, hasGemmaKey } from "@/lib/llm/gemma";
+import { generateGemmaText, answeredModel, hasGemmaKey } from "@/lib/llm/gemma";
 import { rateLimit, limitDenied, rateLimitHeaders, clientKey } from "@/lib/ratelimit";
 import { getOptionalSession, requireSession } from "@/lib/authz";
 import { isDemoRequest } from "@/lib/demo/request";
@@ -316,7 +316,7 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
     let result = decisionFallback(body, lang);
     if (hasGemmaKey(overrideKey)) {
       const text = await safeGemmaText({
-        system: `You are the compact decision engine inside Polaris. ${generationLanguageInstruction(lang)} Return short fields only. summary: one sentence naming the change and its concrete effect, using the student's numbers. focus1-3: one per plan area, each under 16 words, consistent with that area's NOW value and never contradicting it. next_action: one task the student can finish today or this week, with a duration or quantity. evidence_to_collect: the specific artifacts that would prove the step happened. Respect the hours the student says they have now; never tell them to add back time they lost. Never promise admission. Gemma 4 is the only generative model used.`,
+        system: `You are the compact decision engine inside Polaris. ${generationLanguageInstruction(lang)} Return short fields only. summary: one sentence naming the change and its concrete effect, using the student's numbers. focus1-3: one per plan area, each under 16 words, consistent with that area's NOW value and never contradicting it. next_action: one task the student can finish today or this week, with a duration or quantity. evidence_to_collect: the specific artifacts that would prove the step happened. Respect the hours the student says they have now; never tell them to add back time they lost. Never promise admission.`,
         contents: `Baseline: SAT ${body.currentScore}, target ${body.targetScore}, ${statedHours(body.event) ?? body.weeklyHours} hours/week available now, budget BDT ${body.budgetBdt}, country ${body.targetCountry}. Change: ${body.event}. Change type: ${analyseDecision(body, lang).kind}. Current planning indicator: 41; rule-based estimate after the change: ${result.probabilityAfter}. Plan diff, in order (area: before -> now): ${result.changes.map((item) => `${item.area}: ${item.before} -> ${item.after}`).join("; ")}. Give one focus per area that explains its NOW value for this change and these numbers.`,
         responseJsonSchema: decisionOutputSchema,
         temperature: 0.2,
@@ -343,7 +343,7 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
             nextAction: localize(data.next_action, lang) || result.nextAction,
             evidenceToCollect: localize(data.evidence_to_collect, lang) || result.evidenceToCollect,
             source: "gemma4",
-            model: getGemmaModelId(),
+            model: answeredModel(),
           };
         } catch (error) {
           // Keep the deterministic result if Gemma returns malformed JSON.
@@ -358,7 +358,7 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
     let result = evidenceFallback(body, lang);
     if (hasGemmaKey(overrideKey)) {
       const text = await safeGemmaText({
-        system: `You are the evidence auditor inside Polaris. ${generationLanguageInstruction(lang)} Return short fields only. Do not mark an unsupported claim as verified. Gemma 4 is the only generative model used.`,
+        system: `You are the evidence auditor inside Polaris. ${generationLanguageInstruction(lang)} Return short fields only. Do not mark an unsupported claim as verified.`,
         contents: `Claim: ${body.claim}\nProof type: ${body.proofType}\nProof detail: ${body.proofDetail || "Not supplied"}`,
         responseJsonSchema: evidenceOutputSchema,
         temperature: 0.15,
@@ -377,7 +377,7 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
             nextAction: localize(data.next_action, lang),
             verification: localize(data.verification, lang),
             source: "gemma4",
-            model: getGemmaModelId(),
+            model: answeredModel(),
           };
         } catch (error) {
           // Keep the deterministic result if Gemma returns malformed JSON.
@@ -399,8 +399,7 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
           "Use 24-hour HH:MM times. The title must describe the activity in the instruction, under five English words.",
           "If the instruction gives no explicit time, pick one that suits the activity and make the block 60 minutes.",
           "Map vague words like this: morning 08:00, noon 12:00, afternoon 15:00, evening 19:00, night 21:00.",
-          "If the instruction gives no day, use Monday.",
-          "Gemma 4 is the only generative model used.",
+          "If the instruction gives no day, use Monday.",
         ].join(" "),
         contents: [
           `INSTRUCTION (this is what you must convert): ${body.instruction}`,
@@ -443,7 +442,7 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
               category,
               rationale: "Polaris AI converted the request into an editable block.",
               source: "gemma4",
-              model: getGemmaModelId(),
+              model: answeredModel(),
             };
           }
         } catch (error) {
@@ -461,7 +460,7 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
   let source: "gemma4" | "deterministic-fallback" = "deterministic-fallback";
   if (hasGemmaKey(overrideKey)) {
     const generated = await safeGemmaText({
-      system: "You are a precise exam coach. Respond in clear English in under 80 words with a three-step prescription. This is unofficial practice. Gemma 4 is the only generative model used.",
+      system: "You are a precise exam coach. Respond in clear English in under 80 words with a three-step prescription. This is unofficial practice.",
       contents: `${body.exam} practice: ${body.score}/${body.total}. Weak skills: ${body.weakSkills.join(", ") || "none"}.`,
       temperature: 0.2,
       maxOutputTokens: 220,
@@ -473,5 +472,5 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
       source = "gemma4";
     }
   }
-  return applyRateLimitHeaders(Response.json({ feedback, source, model: source === "gemma4" ? getGemmaModelId() : "none" }), limit);
+  return applyRateLimitHeaders(Response.json({ feedback, source, model: source === "gemma4" ? answeredModel() : "none" }), limit);
 });

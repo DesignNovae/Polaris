@@ -311,7 +311,9 @@ function masterPrompt(profile: StudentProfile, config: RoadmapConfig, count: num
  * Once it trips, the provider is marked unavailable and the remaining stages
  * use their fallbacks immediately.
  */
-const CALL_TIMEOUT_MS = 40_000;
+// 25s: a healthy model finishes the master in well under that (a full
+// generation took ~20s end to end), and a slow one should not hold the student.
+const CALL_TIMEOUT_MS = 25_000;
 
 async function callJson<T>(
   label: string,

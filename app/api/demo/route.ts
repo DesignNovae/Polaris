@@ -1,10 +1,6 @@
 import type { NextRequest } from "next/server";
 import { buildFallbackRoadmap } from "@/lib/fallback-roadmap";
-import {
-  generateRoadmap,
-  getGemmaModelId,
-  hasGemmaKey,
-} from "@/lib/llm/gemma";
+import { generateRoadmap, answeredModel, hasGemmaKey } from "@/lib/llm/gemma";
 import { summarizeProfile, type StudentProfile } from "@/lib/profile";
 import { searchDocs } from "@/lib/rag/search";
 import { rateLimit, limitDenied, rateLimitHeaders, clientKey } from "@/lib/ratelimit";
@@ -87,7 +83,7 @@ export const POST = withErrorHandling(async (req) => {
     retrieved,
     trace: {
       source,
-      model: roadmap ? getGemmaModelId() : "none",
+      model: roadmap ? answeredModel() : "none",
       modelPolicy: "Polaris AI assistance",
       retrieval: "BM25 over curated admissions evidence",
       thinking: roadmap ? "minimal" : "not-applicable",

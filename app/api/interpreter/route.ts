@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 import { z } from "zod";
-import { generateGemmaText, getGemmaModelId, hasGemmaKey } from "@/lib/llm/gemma";
+import { generateGemmaText, answeredModel, hasGemmaKey } from "@/lib/llm/gemma";
 import { rateLimit, limitDenied, rateLimitHeaders, rateLimitMessage } from "@/lib/ratelimit";
 import { requireSession } from "@/lib/authz";
 import { fail, parseJson, withErrorHandling } from "@/lib/api/respond";
@@ -329,8 +329,7 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
         "You have NOT heard the lesson audio. Write what a learner should take away from this topic, never a claim about what the speaker said.",
         "Write in English. Every line must be a short, complete declarative sentence of at most 14 words.",
         "Use plain vocabulary. No lists, no numbering, no markdown, no quotation marks.",
-        "Short declaratives are required because each line is translated into a sign language, and long subordinate clauses do not translate readably.",
-        "Gemma 4 is the only generative model.",
+        "Short declaratives are required because each line is translated into a sign language, and long subordinate clauses do not translate readably.",
       ].join(" "),
       `Lesson: ${body.title}\nExam: ${body.exam}\nTopic: ${body.topic}\nPublisher: ${body.source}\n\nWrite ${MAX_CUES} lines covering this topic in a sensible teaching order.`,
       flatSchema("line", MAX_CUES),
@@ -354,7 +353,7 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
       text,
     }));
 
-    return Response.json({ cues, source: "gemma4", model: getGemmaModelId() });
+    return Response.json({ cues, source: "gemma4", model: answeredModel() });
   }
 
   const generated = await gemmaJson(
@@ -366,8 +365,7 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
       "Drop articles, copulas, and prepositions that the target language does not sign.",
       "Mark negation with NOT after the verb it scopes.",
       "For proper nouns and technical terms with no sign, write fs-WORD to indicate fingerspelling.",
-      "Return only upper-case gloss tokens separated by single spaces. No punctuation, no explanation, no English sentences.",
-      "Gemma 4 is the only generative model.",
+      "Return only upper-case gloss tokens separated by single spaces. No punctuation, no explanation, no English sentences.",
     ].join(" "),
     body.segments.map((segment, index) => `${index + 1}. ${segment.text}`).join("\n"),
     flatSchema("g", body.segments.length),
@@ -390,5 +388,5 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
     })
     .filter((item) => item.gloss.length > 0);
 
-  return Response.json({ glosses, source: "gemma4", model: getGemmaModelId() });
+  return Response.json({ glosses, source: "gemma4", model: answeredModel() });
 });

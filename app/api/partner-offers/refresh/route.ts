@@ -2,7 +2,7 @@ import type { NextRequest } from "next/server";
 import { z } from "zod";
 import { fail, parseJson, withErrorHandling } from "@/lib/api/respond";
 import { finalizeGeneratedLanguage, generationLanguageInstruction, requestLanguage } from "@/lib/i18n/server";
-import { generateGemmaText, getGemmaModelId, hasGemmaKey } from "@/lib/llm/gemma";
+import { generateGemmaText, answeredModel, hasGemmaKey } from "@/lib/llm/gemma";
 import { tavilySearch, shortDomain, type WebSearchResult } from "@/lib/llm/web-search";
 import { rateLimit, limitDenied, rateLimitHeaders, clientKey } from "@/lib/ratelimit";
 import { getOptionalSession, requirePlan } from "@/lib/authz";
@@ -228,8 +228,7 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
       "source_url must exactly equal one supplied URL.",
       "Prefer official provider pages. Omit ambiguous, expired, duplicated, paid-only, or weakly supported claims.",
       "Titles and provider names must remain in their official language and spelling.",
-      "Keep each summary and match reason under 28 words.",
-      "Gemma 4 is the only generative model used.",
+      "Keep each summary and match reason under 28 words.",
     ].join(" "),
     contents: [
       `Student level: ${body.level}`,
@@ -305,7 +304,7 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
     offers,
     checkedAt: new Date().toISOString(),
     source: "gemma4-live-web",
-    model: getGemmaModelId(),
+    model: answeredModel(),
     message,
   });
   for (const [key, value] of Object.entries(rateLimitHeaders(limit))) response.headers.set(key, value);

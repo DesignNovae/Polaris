@@ -1,5 +1,5 @@
 import type { NextRequest } from "next/server";
-import { generateGemmaText, getGemmaModelId, hasGemmaKey } from "@/lib/llm/gemma";
+import { generateGemmaText, answeredModel, hasGemmaKey } from "@/lib/llm/gemma";
 import { searchDocs } from "@/lib/rag/search";
 import { demoStudentBrief } from "@/lib/demo/strategist-context";
 import { demoDeadlines } from "@/lib/demo/polaris";
@@ -114,7 +114,7 @@ export const POST = withErrorHandling(async (req) => {
     // A provider outage or a stalled stream falls through to the grounded
     // fallback reply below; it must never surface as a 500 in the chat.
     text = await generateGemmaText({
-      system: `You are Polaris, the academic strategist for the specific student described in STUDENT PROFILE. ${generationLanguageInstruction(language)} Answer the question in your first sentence, then explain. Tailor every recommendation to this student's numbers, grade, budget, deadlines and roadmap, and cite those numbers when they matter. Never ask for information the profile already gives; if something is genuinely missing, state a reasonable assumption and continue. The student is applying for an undergraduate place, so recommend only undergraduate-level programs and scholarships (not master's awards such as Chevening or Commonwealth) unless asked. Ground factual claims in the supplied evidence and say when something must be checked on an official page. Keep it under 230 words. Use clean Markdown with 2-4 short paragraphs or bullets. Use tables only when they make a comparison clearer. For math, use valid LaTeX inside \\(...\\) for inline formulas or \\[...\\] for display formulas, and explain every formula in plain language. Never output raw LaTeX commands without delimiters. Be specific, budget-aware, and measurable. Never promise admission. Gemma 4 is the only generative model in this application.`,
+      system: `You are Polaris, the academic strategist for the specific student described in STUDENT PROFILE. ${generationLanguageInstruction(language)} Answer the question in your first sentence, then explain. Tailor every recommendation to this student's numbers, grade, budget, deadlines and roadmap, and cite those numbers when they matter. Never ask for information the profile already gives; if something is genuinely missing, state a reasonable assumption and continue. The student is applying for an undergraduate place, so recommend only undergraduate-level programs and scholarships (not master's awards such as Chevening or Commonwealth) unless asked. Ground factual claims in the supplied evidence and say when something must be checked on an official page. Keep it under 230 words. Use clean Markdown with 2-4 short paragraphs or bullets. Use tables only when they make a comparison clearer. Use a formula only when the student asks about mathematics itself, never to restate scores or percentages; then write valid LaTeX inside \\(...\\) or \\[...\\] and explain it in plain language. Be specific, budget-aware, and measurable. Never promise admission.`,
       contents: `STUDENT PROFILE\n${demoStudentBrief()}\n\nCURRENT WORKSPACE: ${section}\nRECENT ACTIVITY: ${roadmapSummary || "None"}\nLEARNER KNOWLEDGE NOTES:\n${knowledgeNotes || "None saved"}\n\nCONVERSATION SO FAR\n${history || "This is the first message."}\n\nEVIDENCE\n${evidence}\n\nSTUDENT QUESTION\n${message}`,
       temperature: 0.35,
       maxOutputTokens: 600, // ~230 words; a smaller cap returns sooner
@@ -135,7 +135,7 @@ export const POST = withErrorHandling(async (req) => {
     sources: hits.map(({ id, title, source }) => ({ id, title, source })),
     trace: {
       source: text ? "gemma4" : "deterministic-fallback",
-      model: text ? getGemmaModelId() : "none",
+      model: text ? answeredModel() : "none",
       thinking: text ? "minimal" : "not-applicable",
     },
   });

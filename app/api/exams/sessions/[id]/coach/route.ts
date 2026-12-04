@@ -2,7 +2,7 @@ import type { NextRequest } from "next/server";
 import { z } from "zod";
 import { withErrorHandling } from "@/lib/api/respond";
 import { requireSession } from "@/lib/authz";
-import { generateGemmaText, getGemmaModelId, hasGemmaKey } from "@/lib/llm/gemma";
+import { generateGemmaText, answeredModel, hasGemmaKey } from "@/lib/llm/gemma";
 import { getPublicExamResult, saveExamCoachFeedback } from "@/lib/exams/service";
 import type { ExamCoachFeedback } from "@/lib/exams/types";
 
@@ -88,7 +88,7 @@ export const POST = withErrorHandling(async (req: NextRequest, { params }: Conte
         if (parsed.success) feedback = {
           ...parsed.data,
           source: "gemma-4",
-          model: getGemmaModelId(),
+          model: answeredModel(),
         };
       }
     } catch (error) {

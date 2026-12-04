@@ -1,11 +1,13 @@
 import { createPartFromBase64, GoogleGenAI, ThinkingLevel } from "@google/genai";
+import { answeredModelId, recordAnsweringModel } from "./model-trace";
 
 /**
- * Competition compliance boundary.
+ * Model boundary.
  *
- * Polaris uses Gemma 4 for every generative-AI feature. The Google API is
- * only the hosting surface; these are open-weight Gemma model identifiers.
- * No caller can select a non-Gemma model.
+ * Gemma 4 is the primary model for every generative feature, hosted on Google
+ * AI Studio. When Gemma is overloaded, the free Gemini Flash-Lite backup
+ * (getBackupModelId) answers on the same key. Callers cannot pick any other
+ * model.
  */
 export const GEMMA_MODEL_IDS = [
   "gemma-4-26b-a4b-it",
@@ -15,6 +17,48 @@ export const GEMMA_MODEL_IDS = [
 export type GemmaModelId = (typeof GEMMA_MODEL_IDS)[number];
 export const DEFAULT_GEMMA_MODEL: GemmaModelId = "gemma-4-26b-a4b-it";
 export const GEMMA_PROVIDER_ID = "gemma";
+
+/**
+ * Free backup for when hosted Gemma is overloaded.
+ *
+ * Gemma 4 on the free AI Studio tier often answers an instant 503 or stalls
+ * for 20+ seconds. Gemini Flash-Lite runs on the same AI Studio key at no
+ * cost and stayed available when Gemma did not, so it answers whenever Gemma
+ * fails or is too slow. Override with AI_BACKUP_MODEL, or set it to "off" to
+ * keep every answer on Gemma.
+ */
+export function getBackupModelId(): string | null {
+  const configured = process.env.AI_BACKUP_MODEL?.trim();
+  if (configured === "off") return null;
+  return configured || "gemini-flash-lite-latest";
+}
+
+/** How long Gemma gets to finish a whole (non-streamed) answer before the backup takes over. */
+export const PRIMARY_PATIENCE_MS = 15_000;
+
+/** How long a streamed Gemma answer may stay silent before the backup takes over. Gemma's first words normally arrive within 1-3s. */
+export const PRIMARY_FIRST_TOKEN_MS = 6_000;
+
+/**
+ * An abort signal that fires when the caller's does, or after `ms` - and a way
+ * to cancel the timer once the answer has started arriving.
+ */
+export function patienceSignal(parent: AbortSignal | undefined, ms: number): { signal: AbortSignal; settle: () => void } {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(new Error("primary model too slow")), ms);
+  const onParent = () => controller.abort(parent?.reason);
+  if (parent?.aborted) controller.abort(parent.reason);
+  else parent?.addEventListener("abort", onParent, { once: true });
+  return {
+    signal: controller.signal,
+    settle: () => { clearTimeout(timer); parent?.removeEventListener("abort", onParent); },
+  };
+}
+
+/** The model(s) that answered in the current request (for traces). */
+export function answeredModel(): string {
+  return answeredModelId(getGemmaModelId());
+}
 
 export function getGemmaModelId(): GemmaModelId {
   const requested = process.env.GEMMA_MODEL;
@@ -53,6 +97,8 @@ export type GemmaTextRequest = {
   thinkingLevel?: "minimal" | "high";
   abortSignal?: AbortSignal;
   apiKey?: string | null;
+  /** Told which model produced the answer, so traces can report it truthfully. */
+  onModel?: (model: string) => void;
 };
 
 /** Overload and rate errors that usually clear within a second or two. */
@@ -72,33 +118,48 @@ function pause(ms: number, signal?: AbortSignal): Promise<void> {
 }
 
 /**
- * One audited non-streaming entry point used by roadmap and memory jobs.
+ * One audited non-streaming entry point used by every text feature.
  *
- * The hosted Gemma endpoint often answers an instant 503 ("high demand") that
- * clears a moment later. Up to two retries with a short pause, the last on the
- * other Gemma 4 model, turn most of those into real answers. Retries stop as
- * soon as the caller's abort signal fires, so its own time limit still holds.
+ * Gemma answers first. If it fails with an overload error, or has not finished
+ * within PRIMARY_PATIENCE_MS, the free backup model answers instead, with one
+ * short retry if the backup is briefly overloaded too. Everything stops as
+ * soon as the caller's abort signal fires, so each feature's own time limit
+ * still holds. `onModel` is told which model produced the text.
  */
 export async function generateGemmaText(
   request: GemmaTextRequest,
 ): Promise<string | null> {
   const primary = getGemmaModelId();
-  const alternate = GEMMA_MODEL_IDS.find((id) => id !== primary) ?? primary;
-  const plan: GemmaModelId[] = [primary, primary, alternate];
+  const backup = getBackupModelId();
+  const plan: Array<{ model: string; patience?: number }> = backup
+    ? [{ model: primary, patience: PRIMARY_PATIENCE_MS }, { model: backup }, { model: backup }]
+    : [{ model: primary }, { model: primary }];
   for (let attempt = 0; ; attempt++) {
+    const step = plan[attempt];
+    const timer = step.patience ? patienceSignal(request.abortSignal, step.patience) : null;
     try {
-      return await generateGemmaTextOnce(request, plan[attempt]);
+      const text = await generateGemmaTextOnce({ ...request, abortSignal: timer?.signal ?? request.abortSignal }, step.model);
+      if (text) {
+        recordAnsweringModel(step.model);
+        request.onModel?.(step.model);
+      }
+      return text;
     } catch (error) {
       const last = attempt >= plan.length - 1;
-      if (last || !isTransientGemmaError(error) || request.abortSignal?.aborted) throw error;
-      await pause(700 * (attempt + 1), request.abortSignal);
+      const callerGaveUp = request.abortSignal?.aborted === true;
+      const primaryTooSlow = !!timer && timer.signal.aborted && !callerGaveUp;
+      if (last || callerGaveUp || !(primaryTooSlow || isTransientGemmaError(error))) throw error;
+      // The backup is tried at once; a second backup attempt waits a moment.
+      if (attempt > 0) await pause(700, request.abortSignal);
+    } finally {
+      timer?.settle();
     }
   }
 }
 
 async function generateGemmaTextOnce(
   request: GemmaTextRequest,
-  model: GemmaModelId,
+  model: string,
 ): Promise<string | null> {
   const client = gemmaClient(request.apiKey);
   if (!client) return null;
