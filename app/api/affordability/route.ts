@@ -3,6 +3,7 @@ import { ok, withErrorHandling, parseJson } from "@/lib/api/respond";
 import { requireSession } from "@/lib/authz";
 import { assessAffordability, supportedCountries } from "@/lib/affordability/model";
 import { rankScholarships } from "@/lib/affordability/scholarships";
+import { getProfile } from "@/lib/db/collections";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -27,12 +28,14 @@ export const GET = withErrorHandling(async () => {
 });
 
 export const POST = withErrorHandling(async (req) => {
-  await requireSession();
+  const user = await requireSession();
   const input = bodySchema.parse(await parseJson(req));
 
   const assessment = assessAffordability(input);
+  // Only awards open at the degree this student is applying for.
+  const degree = assessment.supported ? (await getProfile(user.id))?.degree : undefined;
   const scholarships = assessment.supported
-    ? await rankScholarships(input.country, assessment.gapAnnualBdt)
+    ? await rankScholarships(input.country, assessment.gapAnnualBdt, degree)
     : [];
 
   return ok({ assessment, scholarships });

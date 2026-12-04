@@ -14,16 +14,24 @@ export const dynamic = "force-dynamic";
 /* ─── READ ─── */
 
 export async function GET(req: Request) {
+  // Community is a signed-in space (/community is gated), so its messages are
+  // too. This read used to be public and returned each poster's internal id.
+  const session = await getOptionalSession();
+  if (!session) {
+    return NextResponse.json({ error: "Please sign in" }, { status: 401 });
+  }
+
   const channel = new URL(req.url).searchParams.get("channel") || "general";
 
   const db = await getDb();
-  const messages = await db
+  const latest = await db
     .collection("community_messages")
-    .find({ channel })            // only this channel's messages
-    .sort({ createdAt: 1 })       // oldest first, like a chat
+    .find({ channel }, { projection: { userId: 0 } }) // only this channel; never expose user ids
+    .sort({ createdAt: -1 })      // newest 200 ...
+    .limit(200)
     .toArray();
 
-  return NextResponse.json(messages);
+  return NextResponse.json(latest.reverse()); // ... shown oldest first, like a chat
 }
 
 /* ─── WRITE ─── */

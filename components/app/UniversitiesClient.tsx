@@ -19,6 +19,7 @@ import { FitBreakdown, FactorSlider, FACTORS } from "./FitBreakdown";
 import { Icon } from "./ui";
 import { PremiumSelect, OptionDot } from "@/components/ui/PremiumSelect";
 import { cn } from "@/lib/cn";
+import { createDeadline } from "@/lib/demo/deadlines";
 
 const WISHLIST_KEY = "polaris.unis.wishlist";
 
@@ -90,18 +91,20 @@ export function UniversitiesClient({
   }, [toast]);
 
   function toggleWishlist(u: UniProfile) {
-    setWishlist((s) => {
-      const next = new Set(s);
-      if (next.has(u.id)) next.delete(u.id);
-      else {
-        next.add(u.id);
-        roadmapStore.emit("UNIVERSITY_SHORTLISTED", `Shortlisted ${u.name}`);
-        // Offer deadline import when the school has real deadline patterns.
-        if (u.admissions?.deadlines.length) setImportUni(u);
-      }
-      try { localStorage.setItem(WISHLIST_KEY, JSON.stringify([...next])); } catch { /* ignore */ }
-      return next;
-    });
+    // Side effects stay outside the state updater: React may run an updater
+    // during render (twice in Strict Mode), and emitting from inside it
+    // updated other components mid-render.
+    const adding = !wishlist.has(u.id);
+    const next = new Set(wishlist);
+    if (adding) next.add(u.id);
+    else next.delete(u.id);
+    setWishlist(next);
+    try { localStorage.setItem(WISHLIST_KEY, JSON.stringify([...next])); } catch { /* ignore */ }
+    if (adding) {
+      roadmapStore.emit("UNIVERSITY_SHORTLISTED", `Added ${u.name} to my university shortlist`);
+      // Offer deadline import when the school has real deadline patterns.
+      if (u.admissions?.deadlines.length) setImportUni(u);
+    }
   }
 
   function toggleCompare(id: string) {
@@ -831,23 +834,19 @@ function ImportDeadlinesModal({
       for (const it of items) {
         if (!picked.has(it.d.label)) continue;
         const iso = `${it.when.getFullYear()}-${String(it.when.getMonth() + 1).padStart(2, "0")}-${String(it.when.getDate()).padStart(2, "0")}`;
-        const res = await fetch("/api/deadlines", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({
-            date: iso,
-            title: `${u.name} - ${it.d.label}`,
-            kind: "hard",
-            type: "application",
-            priority: "high",
-            universityId: u.id,
-            universityName: u.name,
-            officialLink: u.admissions?.admissionsUrl,
-            reminderDays: [7, 3, 1],
-            checklist: APP_CHECKLIST.map((text, i) => ({ id: `c${i}`, text, done: false })),
-          }),
+        const result = await createDeadline({
+          date: iso,
+          title: `${u.name} - ${it.d.label}`,
+          kind: "hard",
+          type: "application",
+          priority: "high",
+          universityId: u.id,
+          universityName: u.name,
+          officialLink: u.admissions?.admissionsUrl,
+          reminderDays: [7, 3, 1],
+          checklist: APP_CHECKLIST.map((text, i) => ({ id: `c${i}`, text, done: false })),
         });
-        if (res.ok) added++;
+        if (result.ok) added++;
       }
       onDone(added);
     } finally {

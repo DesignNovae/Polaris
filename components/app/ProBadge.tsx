@@ -5,8 +5,20 @@ import { createShaderToggleScene } from "@/components/threeui/pro-badge/shaderTo
 import styles from "./pro-badge.module.css";
 import { useTheme } from "./ThemeProvider";
 
-/** A plan label, not a switch. ThreeUI's shader supplies the lit capsule. */
+/**
+ * A plan label, not a switch. ThreeUI's shader supplies the lit capsule.
+ * Pro and Elite share one treatment on purpose: every paid tier gets the same
+ * capsule, light and motion, and only the label changes.
+ */
 export function ProBadge() {
+  return <PlanShaderBadge label="PRO" ariaLabel="Pro plan" />;
+}
+
+export function EliteBadge() {
+  return <PlanShaderBadge label="ELITE" ariaLabel="Elite plan" />;
+}
+
+function PlanShaderBadge({ label, ariaLabel }: { label: string; ariaLabel: string }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const { theme } = useTheme();
 
@@ -41,8 +53,8 @@ export function ProBadge() {
     };
   }, [theme]);
 
-  return <span className={styles.badge} data-mode={theme} aria-label="Pro plan">
+  return <span className={styles.badge} data-mode={theme} aria-label={ariaLabel}>
     <canvas ref={canvasRef} aria-hidden="true" />
-    <span>PRO</span>
+    <span>{label}</span>
   </span>;
 }

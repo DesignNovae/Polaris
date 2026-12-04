@@ -20,20 +20,24 @@ import { DemoSettingsClient } from "@/components/demo/DemoSettingsClient";
 import { toUniProfile } from "@/lib/admissions";
 import type { UniversityForModel } from "@/lib/ml/probability";
 import {
-  DEMO_BOOKINGS, DEMO_CONNECTIONS, DEMO_CONSULTANTS, DEMO_CONSULTANT_MATCHES,
-  DEMO_DEADLINES, DEMO_TRANSACTIONS, DEMO_USER,
+  DEMO_CONNECTIONS, DEMO_CONSULTANT_MATCHES, DEMO_TRANSACTIONS, DEMO_USER,
+  demoBookings, demoConsultants, demoDeadlines,
 } from "@/lib/demo/polaris";
 import { PassportClient } from "@/components/app/PassportClient";
 import { CohortClient } from "@/components/app/CohortClient";
 import { AffordabilityClient } from "@/components/app/AffordabilityClient";
 import { supportedCountries } from "@/lib/affordability/model";
-import { DEMO_PASSPORT, DEMO_COHORT, DEMO_SCHOLARSHIPS, DEMO_XP, DEMO_BADGES, DEMO_WALLET } from "@/lib/demo/new-surfaces";
+import type { RawScholarship } from "@/lib/affordability/scholarship-rank";
+import { DEMO_COHORT, DEMO_WALLET, demoBadges, demoPassport, demoPassportAchievements, demoXp } from "@/lib/demo/new-surfaces";
 import { AchievementsClient } from "@/components/app/AchievementsClient";
+import { DEMO_SECTIONS } from "@/lib/demo/sections";
 
-const SECTIONS = new Set(["strategist", "deadlines", "universities", "resources", "action-lab", "passport", "achievements", "cohort", "affordability", "connections", "partners", "consultants", "community", "family", "bookings", "billing", "transactions", "settings"]);
+const SECTIONS = new Set<string>(DEMO_SECTIONS);
 const VALID_TIERS: UniversityForModel["tier"][] = ["elite", "top10", "top50", "top100", "top200"];
 
-export function generateStaticParams() { return [...SECTIONS].map((section) => ({ section })); }
+// Rendered per request: the seeded deadlines, slots and bookings are dated
+// relative to today, which a build-time render would freeze.
+export const dynamic = "force-dynamic";
 
 export default async function DemoSectionPage({ params }: { params: Promise<{ section: string }> }) {
   const { section } = await params;
@@ -46,17 +50,17 @@ export default async function DemoSectionPage({ params }: { params: Promise<{ se
   if (section === "action-lab") return <ActionLabClient />;
   // The three newest surfaces run from seeded data - the demo has no database,
   // and the affordability model is pure so it recomputes live in the browser.
-  if (section === "passport") return <PassportClient origin="https://polaris.app" demoPassport={DEMO_PASSPORT} />;
-  if (section === "achievements") return <AchievementsClient xp={DEMO_XP} badges={DEMO_BADGES} wallet={DEMO_WALLET} demo passportPublished passportSlug="ayesha-rahman-4f2c" />;
+  if (section === "passport") return <PassportClient origin="" demoPassport={demoPassport()} achievements={demoPassportAchievements()} />;
+  if (section === "achievements") return <AchievementsClient xp={demoXp()} badges={demoBadges()} wallet={DEMO_WALLET} demo passportPublished={false} passportSlug={null} />;
   if (section === "cohort") return <CohortClient demoCohort={DEMO_COHORT} />;
-  if (section === "affordability") return <AffordabilityClient countries={supportedCountries()} defaultCountry="USA" demoScholarships={DEMO_SCHOLARSHIPS} />;
+  if (section === "affordability") return <AffordabilityClient countries={supportedCountries()} defaultCountry="USA" defaultTier="elite" demoScholarshipPool={scholarshipsJson as RawScholarship[]} demoDegree="undergrad" />;
   if (section === "partners") return <PartnersClient level="hsc" roadmapTopics={["SAT", "IELTS", "research", "portfolio", "essays", "scholarships"]} weakScores={[{ key: "research", label: "Research evidence", ratio: 0.2 }, { key: "testing", label: "Testing", ratio: 0.48 }]} deadlineTypesSoon={["test-exam", "scholarship", "essay"]} eliteUniIds={universities.filter((item) => item.tier === "elite" || item.tier === "top10").map((item) => item.id)} />;
-  if (section === "deadlines") return <DeadlinesClient initial={DEMO_DEADLINES} demo />;
+  if (section === "deadlines") return <DeadlinesClient initial={demoDeadlines()} demo />;
   if (section === "connections") return <ConnectionsClient initial={DEMO_CONNECTIONS} demo />;
-  if (section === "consultants") return <ConsultantsClient consultants={DEMO_CONSULTANTS} matches={DEMO_CONSULTANT_MATCHES} initialOpenId={null} demo basePath="/demo" />;
+  if (section === "consultants") return <ConsultantsClient consultants={demoConsultants()} matches={DEMO_CONSULTANT_MATCHES} initialOpenId={null} demo basePath="/demo" />;
   if (section === "community") return <CommunityClient initialChannel="general" me={{ id: DEMO_USER.id, name: DEMO_USER.name, role: "student" }} demo />;
   if (section === "family") return <LiveFamily />;
-  if (section === "bookings") return <BookingsClient initial={DEMO_BOOKINGS} demo basePath="/demo" />;
+  if (section === "bookings") return <BookingsClient initial={demoBookings()} demo basePath="/demo" />;
   if (section === "strategist") return <StrategistClient studentName={DEMO_USER.name} initials={DEMO_USER.initials} grade={DEMO_USER.grade} contextRows={[{ k: "GPA", v: "3.80" }, { k: "Target", v: "Elite-tier · demo" }, { k: "Probability", v: "41% illustrative" }, { k: "Country", v: "Bangladesh" }]} gapRows={GAPS} benchmarkNote="Demo profile only. These values are illustrative; the signed-in Strategist derives references from the Polaris university dataset." eyebrow="Strategist · grounded · Elite-tier target" demo />;
   if (section === "transactions") return <div className="px-4 sm:px-6 lg:px-8 py-5 lg:py-7 max-w-[1000px] mx-auto"><Header eyebrow="Account" title="Transactions" blurb="Every payment with its live status, reference id, and printable receipt."/><TransactionsClient rows={DEMO_TRANSACTIONS} userName={DEMO_USER.name} userEmail={DEMO_USER.email}/></div>;
   if (section === "billing") return <div className="px-4 sm:px-6 lg:px-8 py-5 lg:py-7 max-w-[1080px] mx-auto"><Header eyebrow="Account" title="Billing & plan" blurb="The public demonstration has full Elite access and never asks judges for payment."/><BillingClient plan="elite" subscription={{ status: "active", planId: "elite", billingCycle: "yearly", startedAt: "2026-07-25", renewsAt: "2027-07-25", priceMinor: 0, currency: "BDT" }} methods={[]} lifetimeSpend={[]} succeededCount={0}/></div>;

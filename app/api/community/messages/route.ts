@@ -14,7 +14,7 @@ import { z } from "zod";
 import { NextResponse } from "next/server";
 import { ok, withErrorHandling, parseJson, HttpError } from "@/lib/api/respond";
 import { requireSession } from "@/lib/authz";
-import { rateLimit, rateLimitHeaders } from "@/lib/ratelimit";
+import { rateLimit, limitDenied, rateLimitHeaders } from "@/lib/ratelimit";
 import { listMessages, postMessage } from "@/lib/community/service";
 import { getChannel } from "@/lib/community/registry";
 
@@ -54,10 +54,7 @@ export const POST = withErrorHandling(async (req) => {
 
   const rl = await rateLimit(session.id, session.plan, "community");
   if (!rl.allowed) {
-    return NextResponse.json(
-      { error: "Slow down a little - try again in a few minutes." },
-      { status: 429, headers: rateLimitHeaders(rl) },
-    );
+    return limitDenied(rl, "Slow down a little - try again in a few minutes.");
   }
 
   const body = postSchema.parse(await parseJson(req));

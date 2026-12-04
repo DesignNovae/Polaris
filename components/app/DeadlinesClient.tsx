@@ -21,6 +21,7 @@ import { UniversityLogo } from "./UniversityLogo";
 import { Icon } from "./ui";
 import { PremiumSelect, OptionDot } from "@/components/ui/PremiumSelect";
 import { cn } from "@/lib/cn";
+import { DEMO_DEADLINES_KEY } from "@/lib/demo/deadlines";
 
 /* ─── types ─── */
 
@@ -46,7 +47,7 @@ export type UiDeadline = {
 
 type View = "agenda" | "month" | "board";
 type Risk = "overdue" | "urgent" | "approaching" | "safe" | "done";
-const DEMO_DEADLINES_KEY = "polaris.demo.deadlines.v1";
+
 
 const TYPE_META: Record<string, { label: string; tone: string; tile: string }> = {
   "application":       { label: "Application",    tone: "text-polaris-600 dark:text-polaris-300", tile: "from-polaris-500/20 to-polaris-500/5 text-polaris-600 dark:text-polaris-300" },

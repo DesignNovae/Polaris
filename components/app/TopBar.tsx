@@ -75,7 +75,7 @@ export function TopBar({ basePath = "", demoUser, demoProgress }: TopBarProps = 
   const plan = demoUser?.plan ?? (session?.user?.plan as "free" | "pro" | "elite") ?? "free";
   const initials =
     name.split(/\s+/).slice(0, 2).map((s) => s[0]?.toUpperCase() ?? "").join("") || "P";
-  const planTone = plan === "elite" ? "aurora" : plan === "pro" ? "polaris" : "ink";
+  const planTone = plan === "free" ? "ink" : "polaris";
 
   // Avatar - real photo when set; kept in sync app-wide via the upload event.
   const [avatarUrl, setAvatarUrl] = useState<string>("");

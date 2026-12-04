@@ -11,7 +11,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { gemmaHeaders, getBrowserKnowledgeNotes } from "@/lib/gemma/browser-key";
 import { usePathname } from "next/navigation";
 import { Avatar, Tag } from "./ui";
-import { QuotaModal, resetHintFrom, type QuotaState } from "./QuotaModal";
+import { QuotaModal, readErrorMessage, resetHintFrom, type QuotaState } from "./QuotaModal";
 import { MarkdownMessage, type CitationSource } from "./MarkdownMessage";
 import { CompactModelPicker, type CmpRouteMode } from "./CompactModelPicker";
 import type { StrategistChunk } from "@/lib/strategist/schemas";
@@ -26,6 +26,7 @@ import {
   appendDemoStrategistMessage,
   ensureDemoStrategistThread,
   getDemoStrategistThread,
+  recentTurns,
 } from "@/lib/demo/strategist-history";
 
 type Props = {
@@ -85,6 +86,9 @@ export function AgentChat({ studentInitials, pathLabel, contextChips = [], demo 
   // is restored in the effect just below (declared before the persist effect
   // so it reads the cache before anything rewrites it).
   const [messages, setMessages] = useState<StrategistMessage[]>([]);
+  // Read when sending, so the request carries the turns before this question.
+  const messagesRef = useRef(messages);
+  messagesRef.current = messages;
   useEffect(() => {
     if (demo) {
       const thread = getDemoStrategistThread();
@@ -492,14 +496,25 @@ export function AgentChat({ studentInitials, pathLabel, contextChips = [], demo 
           headers: { "content-type": "application/json", ...gemmaHeaders() },
           body: JSON.stringify({
             message: text,
+            history: recentTurns(messagesRef.current),
             section: pathnameForSync.split("/")[2] || "roadmap",
             roadmapSummary: JSON.stringify(strategistContextPayload(roadmapStore.get())),
             knowledgeNotes: getBrowserKnowledgeNotes(),
           }),
           signal: ctrl.signal,
         });
+        if (response.status === 429) {
+          setMessages(m => m.slice(0, -1));
+          setQuota({ kind: "plan", topTier: true, resetHint: resetHintFrom(response.headers.get("X-RateLimit-Reset")) });
+          return;
+        }
         const data = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(data?.error || "The Strategist is temporarily unavailable.");
+        if (!response.ok) {
+          // Show the server's own reason (busy, over capacity) instead of the
+          // generic "disconnected" line the catch below uses for network loss.
+          setMessages((items) => withLastAgent(items, (message) => ({ ...message, text: data?.error || "The Strategist is temporarily unavailable." })));
+          return;
+        }
         const sources: StrategistSource[] = (data.sources || []).map((source: { title?: string; source?: string }) => ({
           label: source.title || "Polaris knowledge base",
           uri: "#",
@@ -540,7 +555,7 @@ export function AgentChat({ studentInitials, pathLabel, contextChips = [], demo 
         return;
       }
       if (!res.ok || !res.body) {
-        const err = await res.text().catch(() => "Stream failed");
+        const err = await readErrorMessage(res, "The Strategist is unavailable right now.");
         setMessages(m => withLastAgent(m, msg => ({ ...msg, text: err })));
         return;
       }

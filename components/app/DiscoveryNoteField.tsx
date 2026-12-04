@@ -6,6 +6,14 @@ import type {
   DiscoveryNote,
 } from "@/lib/discovery/notes";
 import { cn } from "@/lib/cn";
+import { isDemoPath } from "@/lib/demo/request";
+
+/** The public demo keeps personal notes in this browser instead of an account. */
+const demoNotesKey = (entityType: DiscoveryEntityType) => `polaris.demo.discoveryNotes.v1.${entityType}`;
+
+function readDemoNotes(entityType: DiscoveryEntityType): Record<string, string> {
+  try { return JSON.parse(localStorage.getItem(demoNotesKey(entityType)) || "{}") as Record<string, string>; } catch { return {}; }
+}
 
 type SaveState = "idle" | "saving" | "saved" | "error";
 
@@ -28,6 +36,11 @@ export function useDiscoveryNotes(entityType: DiscoveryEntityType): DiscoveryNot
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   useEffect(() => {
+    if (isDemoPath()) {
+      setNotes(readDemoNotes(entityType));
+      setLoading(false);
+      return;
+    }
     const controller = new AbortController();
     setLoading(true);
     fetch(`/api/discovery/notes?entityType=${entityType}`, {
@@ -65,6 +78,15 @@ export function useDiscoveryNotes(entityType: DiscoveryEntityType): DiscoveryNot
   const save = useCallback(async (entityId: string) => {
     setStates((current) => ({ ...current, [entityId]: "saving" }));
     setErrors((current) => ({ ...current, [entityId]: "" }));
+    if (isDemoPath()) {
+      const note = (notes[entityId] ?? "").trim();
+      const saved = { ...readDemoNotes(entityType), [entityId]: note };
+      if (!note) delete saved[entityId];
+      try { localStorage.setItem(demoNotesKey(entityType), JSON.stringify(saved)); } catch { /* storage blocked */ }
+      setNotes((current) => ({ ...current, [entityId]: note }));
+      setStates((current) => ({ ...current, [entityId]: "saved" }));
+      return;
+    }
     try {
       const response = await fetch("/api/discovery/notes", {
         method: "PUT",

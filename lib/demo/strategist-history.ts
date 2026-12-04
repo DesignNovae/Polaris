@@ -238,3 +238,20 @@ export function subscribeDemoStrategistHistory(listener: () => void) {
     window.removeEventListener("storage", onStorage);
   };
 }
+
+/**
+ * The last few completed turns to send with a demo question, so follow-ups
+ * ("and the second one?") have context. Skips the greeting seed, the empty
+ * reply placeholder and the question being sent right now.
+ */
+export function recentTurns(
+  messages: ReadonlyArray<{ id?: string; role: string; text?: string }>,
+  limit = 6,
+): Array<{ role: "user" | "assistant"; text: string }> {
+  const turns = messages
+    .filter((message) => message.id !== "seed" && (message.text ?? "").trim().length > 0)
+    .map((message) => ({ role: message.role === "user" ? "user" as const : "assistant" as const, text: (message.text ?? "").trim() }));
+  // The newest user turn is the question itself; it is sent separately.
+  if (turns.length && turns[turns.length - 1].role === "user") turns.pop();
+  return turns.slice(-limit);
+}

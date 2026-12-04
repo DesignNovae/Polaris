@@ -11,7 +11,7 @@ import { z } from "zod";
 import { ok, fail, withErrorHandling, parseJson } from "@/lib/api/respond";
 import { requireSession } from "@/lib/authz";
 import { recordProgress } from "@/lib/progress/record";
-import { rateLimit, rateLimitHeaders } from "@/lib/ratelimit";
+import { rateLimit, limitDenied, rateLimitHeaders } from "@/lib/ratelimit";
 import { getProfile, getRoadmapV2, saveRoadmapV2 } from "@/lib/db/collections";
 import { buildLegacySchedule, generateDeferredSchedule, generateDeferredUnit } from "@/lib/roadmap/schedule";
 import { requestLanguage, BN_ERRORS } from "@/lib/i18n/server";
@@ -31,10 +31,7 @@ export const POST = withErrorHandling(async (req) => {
   const session = await requireSession();
   const rl = await rateLimit(session.id, session.plan, "planning");
   if (!rl.allowed) {
-    return NextResponse.json(
-      { error: language === "bn" ? BN_ERRORS.rateLimit : "Rate limit reached - try again in a few minutes." },
-      { status: 429, headers: rateLimitHeaders(rl) },
-    );
+    return limitDenied(rl, language === "bn" ? BN_ERRORS.rateLimit : "Rate limit reached - try again in a few minutes.", language);
   }
 
   const body = BodySchema.parse(await parseJson(req));

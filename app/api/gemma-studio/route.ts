@@ -4,9 +4,10 @@ import type { PracticeQuestion } from "@/lib/action-lab/types";
 import { generateGemmaText, generateGemmaVisionText, getGemmaModelId, hasGemmaKey } from "@/lib/llm/gemma";
 import { LEARNING_LIBRARY as LEARNING_VIDEOS } from "@/lib/learning/catalog";
 import { searchDocs } from "@/lib/rag/search";
-import { rateLimit, rateLimitHeaders, rateLimitMessage, type LimitScope } from "@/lib/ratelimit";
+import { rateLimit, limitDenied, rateLimitHeaders, rateLimitMessage, clientKey, type LimitScope } from "@/lib/ratelimit";
 import { fail, parseJson, withErrorHandling } from "@/lib/api/respond";
-import { requireSession } from "@/lib/authz";
+import { getOptionalSession, requireSession, type SessionUser } from "@/lib/authz";
+import { isDemoRequest } from "@/lib/demo/request";
 import { queueReviewedBankCandidates } from "@/lib/exams/bank-candidates";
 import {
   beginPracticeGeneration,
@@ -712,6 +713,27 @@ async function gemmaJson(
   return null;
 }
 
+/** The opening of a retrieved document, cut at a sentence or word boundary. */
+function evidenceSnippet(text: string, max = 170): string {
+  const clean = text.replace(/\s+/g, " ").trim();
+  if (clean.length <= max) return clean;
+  const cut = clean.slice(0, max);
+  const sentence = cut.lastIndexOf(". ");
+  if (sentence > 60) return cut.slice(0, sentence + 1);
+  return `${cut.slice(0, cut.lastIndexOf(" "))}…`;
+}
+
+/**
+ * Kinds the public /demo workspace may call without a session. Each is a pure
+ * text-in, text-out call: none reads or writes account data. Image OCR stays
+ * signed-in only (multimodal, the costliest call), as do the exam and writing
+ * kinds, which persist practice records against a user.
+ */
+const DEMO_KINDS: ReadonlySet<Body["kind"]> = new Set<Body["kind"]>(["discover", "videos", "note", "essay", "essay-translate"]);
+
+/** Stands in for a user on demo calls; only DEMO_KINDS ever see it. */
+const DEMO_ACTOR: SessionUser = { id: "public-demo", role: "student", plan: "free" };
+
 function scopeForKind(kind: Body["kind"]): LimitScope {
   if (kind === "exam-generate-batch") return "exam-ai-batch";
   if (kind === "essay-ocr" || kind === "essay-translate" || kind === "essay") return "essay";
@@ -720,8 +742,12 @@ function scopeForKind(kind: Body["kind"]): LimitScope {
 
 export const POST = withErrorHandling(async (req: NextRequest) => {
   const lang = requestLanguage(req);
-  const user = await requireSession();
+  const session = await getOptionalSession();
+  // Anything that is not a demo request authenticates before its body is read.
+  if (!session && !isDemoRequest(req)) await requireSession();
   const body = bodySchema.parse(await parseJson(req)) as Body;
+  const isDemo = !session && DEMO_KINDS.has(body.kind);
+  const user = session ?? (isDemo ? DEMO_ACTOR : await requireSession());
 
   // Every kind here reaches a model. Six of the thirteen (videos, essay-ocr,
   // essay-translate, essay, note, discover) had no session check at all -
@@ -732,11 +758,11 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
   // Batches stay on their own scope: a 40-question set is deliberately split
   // into many small requests, and charging each against the plan budget would
   // make a valid set impossible to finish.
-  const limit = await rateLimit(user.id, user.plan, scopeForKind(body.kind));
+  const limit = isDemo
+    ? await rateLimit(clientKey(req), "free", "public-demo")
+    : await rateLimit(user.id, user.plan, scopeForKind(body.kind));
   if (!limit.allowed) {
-    const response = fail(429, rateLimitMessage(limit, lang));
-    for (const [key, value] of Object.entries(rateLimitHeaders(limit))) response.headers.set(key, value);
-    return response;
+    return limitDenied(limit, rateLimitMessage(limit, lang), lang);
   }
 
   const languageRule = generationLanguageInstruction(lang);
@@ -1320,10 +1346,12 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
     1250,
   );
   const liveItems = flatDiscovery(generated);
+  // Without the model, show what each retrieved document actually says rather
+  // than one canned sentence repeated on every card.
   const items = liveItems.length === 3 ? liveItems : hits.slice(0, 4).map((item) => ({
     title: item.title,
     subtitle: body.surface,
-    why: lang === "bn" ? "আপনার অনুসন্ধানের সঙ্গে প্রাসঙ্গিক প্রমাণ পাওয়া গেছে।" : "Relevant evidence was found for your search.",
+    why: lang === "bn" ? "আপনার অনুসন্ধানের সঙ্গে প্রাসঙ্গিক প্রমাণ পাওয়া গেছে।" : evidenceSnippet(item.text),
     action: lang === "bn" ? "অফিসিয়াল উৎস যাচাই করে roadmap-এ যোগ করুন।" : "Verify the official source, then add it to your roadmap.",
     sourceLabel: item.source,
   }));

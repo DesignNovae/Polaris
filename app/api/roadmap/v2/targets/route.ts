@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { fail, ok, parseJson, withErrorHandling } from "@/lib/api/respond";
 import { requireSession } from "@/lib/authz";
-import { rateLimit, rateLimitHeaders } from "@/lib/ratelimit";
+import { rateLimit, limitDenied, rateLimitHeaders } from "@/lib/ratelimit";
 import { getProfile, getRoadmapV2, saveRoadmapV2 } from "@/lib/db/collections";
 import { RoadmapTargetSchema } from "@/lib/roadmap/types";
 import { buildPlanningContext } from "@/lib/roadmap/planning";
@@ -24,7 +24,7 @@ export const PATCH = withErrorHandling(async (req) => {
   const session = await requireSession();
   const language = requestLanguage(req);
   const rl = await rateLimit(session.id, session.plan, "planning");
-  if (!rl.allowed) return NextResponse.json({ error: "Rate limit reached - try again in a few minutes." }, { status: 429, headers: rateLimitHeaders(rl) });
+  if (!rl.allowed) return limitDenied(rl, "Rate limit reached - try again in a few minutes.");
 
   const body = bodySchema.parse(await parseJson(req));
   const [profile, doc] = await Promise.all([getProfile(session.id), getRoadmapV2(session.id)]);

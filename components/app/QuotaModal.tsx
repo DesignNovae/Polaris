@@ -9,11 +9,19 @@
  */
 
 import { Btn, Icon } from "./ui";
+import { useSession } from "@/components/SessionProvider";
 
-export type QuotaState = { kind: "plan" | "ai"; resetHint?: string };
+/**
+ * `topTier` marks a budget that no upgrade can raise: the Elite plan, and the
+ * public demo (which runs as Elite). Offering "Upgrade plan" there would send
+ * an Elite user to a checkout for the plan they already have.
+ */
+export type QuotaState = { kind: "plan" | "ai"; resetHint?: string; topTier?: boolean };
 
 export function QuotaModal({ quota, onClose }: { quota: QuotaState; onClose: () => void }) {
+  const { data: session } = useSession();
   const isPlan = quota.kind === "plan";
+  const canUpgrade = isPlan && !quota.topTier && session?.user?.plan !== "elite";
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 backdrop-blur-sm p-6" onClick={onClose} role="dialog" aria-modal="true">
       <div className="bg-paper-card rounded-2xl shadow-pop max-w-[420px] w-full p-6" onClick={(e) => e.stopPropagation()}>
@@ -25,22 +33,40 @@ export function QuotaModal({ quota, onClose }: { quota: QuotaState; onClose: () 
         </div>
         <p className="text-[13px] text-ink-dim mt-2 leading-relaxed">
           {isPlan ? (
-            <>You&apos;ve used all your Strategist messages for now{quota.resetHint ? <> - your limit resets {quota.resetHint}</> : ""}. Upgrade your plan for a higher limit and priority access.</>
+            <>You&apos;ve used all your Strategist messages for now{quota.resetHint ? <> - your limit resets {quota.resetHint}</> : ""}.{" "}
+              {canUpgrade
+                ? "Upgrade your plan for a higher limit and priority access."
+                : "Your conversation and roadmap are saved, so you can pick up where you left off."}</>
           ) : (
             <>The Strategist&apos;s AI is temporarily rate-limited{quota.resetHint ? <> - try again {quota.resetHint}</> : " - please try again in a moment"}. Your messages and roadmap are unaffected.</>
           )}
         </p>
         <div className="mt-5 flex items-center justify-end gap-2">
-          {isPlan && (
+          {canUpgrade && (
             <a href="/billing" className="inline-flex items-center justify-center rounded-lg font-medium transition-colors duration-100 h-9 px-3.5 text-[13px] bg-ink text-paper hover:bg-polaris-700">
               Upgrade plan
             </a>
           )}
-          <Btn variant={isPlan ? "ghost" : "primary"} onClick={onClose}>{isPlan ? "Not now" : "Got it"}</Btn>
+          <Btn variant={canUpgrade ? "ghost" : "primary"} onClick={onClose}>{canUpgrade ? "Not now" : "Got it"}</Btn>
         </div>
       </div>
     </div>
   );
+}
+
+/**
+ * The human message from a failed API response. Routes answer `{ error }` as
+ * JSON; showing the raw body would put `{"error":...}` in a chat bubble.
+ */
+export async function readErrorMessage(res: Response, fallback: string): Promise<string> {
+  const body = await res.text().catch(() => "");
+  if (!body) return fallback;
+  try {
+    const parsed = JSON.parse(body) as { error?: unknown };
+    return typeof parsed.error === "string" && parsed.error ? parsed.error : fallback;
+  } catch {
+    return body.length < 300 ? body : fallback;
+  }
 }
 
 /** Build a human "in ~N min" hint from an X-RateLimit-Reset header (unix seconds). */

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Btn, Card, Icon, Pill } from "@/components/app/ui";
 import { gemmaHeaders } from "@/lib/gemma/browser-key";
+import { demoRequestHeaders } from "@/lib/demo/request";
 import { useLang } from "@/lib/i18n/LangProvider";
 
 type Item = {
@@ -43,7 +44,7 @@ export function GemmaDiscoveryRefresh({
     try {
       const response = await fetch("/api/gemma-studio", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "x-polaris-language": lang, ...gemmaHeaders() },
+        headers: { "Content-Type": "application/json", "x-polaris-language": lang, ...gemmaHeaders(), ...demoRequestHeaders() },
         body: JSON.stringify({ kind: "discover", surface, query }),
       });
       const data = await response.json() as { items?: Item[]; source?: string; model?: string; error?: string };

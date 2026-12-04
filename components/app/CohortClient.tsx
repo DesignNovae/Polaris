@@ -39,6 +39,14 @@ const TIER_LABEL: Record<string, string> = {
   elite: "elite", top50: "top-50", top200: "top-200", regional: "regional",
 };
 
+/** 1st, 2nd, 3rd, 4th, 11th, 12th, 13th, 21st, 61st... */
+export function ordinal(n: number): string {
+  const v = Math.round(n);
+  const teen = v % 100 >= 11 && v % 100 <= 13;
+  const suffix = teen ? "th" : ({ 1: "st", 2: "nd", 3: "rd" } as Record<number, string>)[v % 10] ?? "th";
+  return `${v}${suffix}`;
+}
+
 export function CohortClient({ demoCohort }: { demoCohort?: Cohort } = {}) {
   const [matchCountry, setMatchCountry] = useState(false);
   const [cohort, setCohort] = useState<Cohort | null>(null);
@@ -203,7 +211,7 @@ function MetricCard({ metric, index }: { metric: MetricSummary; index: number })
             above ? "text-aurora-700 dark:text-aurora-300" : "text-polaris-700 dark:text-polaris-300",
           )}
         >
-          {metric.percentile}th
+          {ordinal(metric.percentile)}
         </span>
       </div>
 

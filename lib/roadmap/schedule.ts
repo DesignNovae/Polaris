@@ -303,6 +303,16 @@ function masterPrompt(profile: StudentProfile, config: RoadmapConfig, count: num
   return lines.filter(Boolean).join("\n");
 }
 
+/**
+ * Ceiling for one structured call, both attempts included. Every stage has a
+ * deterministic fallback, and an overloaded provider can hold a stream open
+ * indefinitely: without a ceiling a single stalled call outlived the route's
+ * own time limit, so the student got a platform timeout instead of a plan.
+ * Once it trips, the provider is marked unavailable and the remaining stages
+ * use their fallbacks immediately.
+ */
+const CALL_TIMEOUT_MS = 40_000;
+
 async function callJson<T>(
   label: string,
   schema: z.ZodType<T>,
@@ -315,6 +325,7 @@ async function callJson<T>(
   const stage = label === "master" ? "master" as const : "expansion" as const;
   const startedAt = new Date();
   void recordRoadmapStage({ generationId, userId: opts.userId, stage, state: "running", startedAt, model: "gemma" });
+  const deadline = AbortSignal.timeout(CALL_TIMEOUT_MS);
   for (let attempt = 0; attempt < 2; attempt++) {
     let raw: string | null = null;
     try {
@@ -327,6 +338,7 @@ async function callJson<T>(
         temperature: 0.35,
         maxOutputTokens: opts.maxOutputTokens ?? 5000,
         thinkingLevel: "minimal",
+        abortSignal: deadline,
       });
     } catch (error) {
       // completeText normally converts provider failures to null. Keep this
@@ -334,6 +346,7 @@ async function callJson<T>(
       // roadmap creation.
       console.warn(`Roadmap schedule ${label} provider unavailable: ${error instanceof Error ? error.message : String(error)}`);
     }
+    if (deadline.aborted) raw = null; // a cut-off stream is never valid JSON
     const parsed = raw ? schema.safeParse(extractJson(raw)) : null;
     if (parsed?.success) {
       void recordRoadmapStage({ generationId, userId: opts.userId, stage, state: "complete", startedAt, completedAt: new Date(), latencyMs: Date.now() - startedAt.getTime(), retryCount: attempt, model: "gemma", validation: "valid" });

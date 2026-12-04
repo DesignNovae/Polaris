@@ -21,6 +21,7 @@ import { liveJobSchema, youtubeVideoId, type LiveSigningInput } from "@/lib/inte
 import { hasPregeneratedSigning, LIVE_SIGNING_ENABLED, PREGENERATED_SIGNING_IDS } from "@/lib/interpreter/model/pregenerated";
 import { describeMedia } from "@/lib/interpreter/bootstrap";
 import { gemmaHeaders } from "@/lib/gemma/browser-key";
+import { demoRequestHeaders } from "@/lib/demo/request";
 import { useLearningProgress } from "./useLearningProgress";
 
 const initialFilters: LibraryFilters = { exam: "IELTS", topic: "All", query: "", level: "All", length: "All", view: "all", sort: "recommended" };
@@ -178,7 +179,7 @@ export function VideoLearningLibrary({ lang }: { lang: "en" | "bn" }) {
     aiAbort.current?.abort(); const controller = new AbortController(); aiAbort.current = controller;
     setAiBusy(true); setAiError("");
     try {
-      const response = await fetch("/api/gemma-studio", { method: "POST", headers: { "Content-Type": "application/json", "x-polaris-language": lang, ...gemmaHeaders() },
+      const response = await fetch("/api/gemma-studio", { method: "POST", headers: { "Content-Type": "application/json", "x-polaris-language": lang, ...gemmaHeaders(), ...demoRequestHeaders() },
         body: JSON.stringify({ kind: "videos", exam: filters.exam === "All" ? "IELTS" : filters.exam, section: filters.topic }), signal: controller.signal });
       const body = await response.json(); if (!response.ok) throw new Error(body.error || "Recommendations unavailable.");
       if (!controller.signal.aborted) { setSuggestions(body.recommendations.filter((v: LearningVideo) => available.some((item) => item.id === v.id))); setAiSource(body.source); }

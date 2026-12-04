@@ -7,6 +7,7 @@ import { Btn, Card, Icon, Pill, Progress, RingMini, Tag } from "@/components/app
 import { MarkdownMessage } from "@/components/app/MarkdownMessage";
 import type { PracticeReviewItem, PublicPracticeQuestion, WritingTask } from "@/lib/action-lab/types";
 import { gemmaHeaders } from "@/lib/gemma/browser-key";
+import { demoRequestHeaders } from "@/lib/demo/request";
 import { cn } from "@/lib/cn";
 import { translateUiText } from "@/lib/i18n/bengali";
 import { InterpreterPanel } from "@/components/interpreter/InterpreterPanel";
@@ -73,6 +74,7 @@ async function studioPost<T>(body: Record<string, unknown>, lang: Lang): Promise
       "Content-Type": "application/json",
       "x-polaris-language": lang,
       ...gemmaHeaders(),
+      ...demoRequestHeaders(),
     },
     body: JSON.stringify(body),
   });

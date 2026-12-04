@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useState } from "react";
 import type { EducationLevel } from "@/lib/roadmap/types";
 import { cn } from "@/lib/cn";
+import { demoRequestHeaders } from "@/lib/demo/request";
 
 type LiveOffer = {
   id: string;
@@ -75,7 +76,7 @@ export function GemmaOfferRefresh({
     try {
       const response = await fetch("/api/partner-offers/refresh", {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: { "content-type": "application/json", ...demoRequestHeaders() },
         body: JSON.stringify({
           level,
           roadmapTopics,

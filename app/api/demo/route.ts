@@ -7,7 +7,7 @@ import {
 } from "@/lib/llm/gemma";
 import { summarizeProfile, type StudentProfile } from "@/lib/profile";
 import { searchDocs } from "@/lib/rag/search";
-import { rateLimit, rateLimitHeaders, clientKey } from "@/lib/ratelimit";
+import { rateLimit, limitDenied, rateLimitHeaders, clientKey } from "@/lib/ratelimit";
 import { fail, parseJson, withErrorHandling } from "@/lib/api/respond";
 import { studentProfileSchema } from "@/lib/validation/schemas";
 import type { Lang } from "@/lib/i18n/strings";
@@ -15,6 +15,9 @@ import { BN_ERRORS, generationLanguageInstruction, requestLanguage } from "@/lib
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+// The model stages are bounded at 45s (lib/llm/gemma.ts), then the plan is
+// filled deterministically; this leaves room for retrieval around them.
+export const maxDuration = 60;
 
 const SYSTEM_PROMPT = `You are Polaris, a Gemma 4 academic strategist for students in Bangladesh who want to compete for global university admission and scholarships.
 
@@ -38,11 +41,7 @@ export const POST = withErrorHandling(async (req) => {
   const language = requestLanguage(req);
   const limit = await rateLimit(clientKey(req), "free", "public-demo");
   if (!limit.allowed) {
-    const response = fail(429, language === "bn" ? BN_ERRORS.demoLimit : "Demo limit reached. Please retry in a few minutes.");
-    for (const [key, value] of Object.entries(rateLimitHeaders(limit))) {
-      response.headers.set(key, value);
-    }
-    return response;
+    return limitDenied(limit, language === "bn" ? BN_ERRORS.demoLimit : "Demo limit reached. Please retry in a few minutes.", language);
   }
 
   const profile = studentProfileSchema.parse(await parseJson(req));

@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server";
 import { z } from "zod";
 import { generateGemmaText, getGemmaModelId, hasGemmaKey } from "@/lib/llm/gemma";
-import { rateLimit, rateLimitHeaders, rateLimitMessage } from "@/lib/ratelimit";
+import { rateLimit, limitDenied, rateLimitHeaders, rateLimitMessage } from "@/lib/ratelimit";
 import { requireSession } from "@/lib/authz";
 import { fail, parseJson, withErrorHandling } from "@/lib/api/respond";
 import { stabilizeGeneratedText } from "@/lib/gemma/output-quality";
@@ -311,9 +311,7 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
   const user = await requireSession();
   const limit = await rateLimit(user.id, user.plan, "interpreter");
   if (!limit.allowed) {
-    const response = fail(429, rateLimitMessage(limit, "en"));
-    for (const [key, value] of Object.entries(rateLimitHeaders(limit))) response.headers.set(key, value);
-    return response;
+    return limitDenied(limit, rateLimitMessage(limit, "en"));
   }
 
   const body = bodySchema.parse(await parseJson(req)) as Body;

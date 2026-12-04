@@ -41,7 +41,7 @@ export function AchievementsClient({
         sub="Points measure the effort you put in this week. Achievements are what Polaris can attest to on your behalf - and they go on your passport, where a recommender will read them."
       />
 
-      <XpPanel initial={xp} />
+      <XpPanel initial={xp} demo={demo} />
 
       <div className="mt-4">
         <CoinShop initial={wallet} demo={demo} />
@@ -108,7 +108,7 @@ export function AchievementsClient({
         </p>
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <Link
-            href="/passport"
+            href={demo ? "/demo/passport" : "/passport"}
             className="inline-flex h-9 items-center rounded-full bg-ink px-4 text-[12.5px] font-semibold text-paper transition-colors hover:bg-polaris-700"
           >
             Open your passport

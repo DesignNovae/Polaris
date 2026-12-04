@@ -17,6 +17,7 @@ import type {
 } from "@/lib/action-lab/types";
 import { cn } from "@/lib/cn";
 import { gemmaHeaders } from "@/lib/gemma/browser-key";
+import { demoRequestHeaders } from "@/lib/demo/request";
 import { GemmaKeyCard } from "@/components/app/GemmaKeyCard";
 import { track } from "@/lib/analytics";
 import { PolarisLoading } from "@/components/ui/PolarisLoading";
@@ -109,7 +110,7 @@ function postAction<T>(body: Record<string, unknown>): Promise<T> {
   }
   return fetch("/api/action-lab", {
     method: "POST",
-    headers: { "Content-Type": "application/json", ...gemmaHeaders() },
+    headers: { "Content-Type": "application/json", ...gemmaHeaders(), ...demoRequestHeaders() },
     body: JSON.stringify(body),
   }).then(async (response) => {
     if (!response.ok) {
@@ -337,8 +338,11 @@ function DecisionTwin({ lang }: { lang: "en" | "bn" }) {
 
       <div className="space-y-4">
         <Card className="overflow-hidden border border-ink-faint/15">
-          <div className="grid md:grid-cols-[0.85fr_1.15fr]">
-            <div className="relative flex min-h-[230px] items-center justify-center overflow-hidden border-b border-ink-faint/15 bg-[radial-gradient(circle_at_center,rgba(196,125,78,0.13),transparent_68%)] p-5 md:border-b-0 md:border-r">
+          {/* Columns wrap on the card's own width, not the viewport's: with the
+              Strategist rail open the card is narrow at any screen size, and
+              a viewport breakpoint squeezed the score rings until they clipped. */}
+          <div className="grid [grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr))]">
+            <div className="relative flex min-h-[230px] items-center justify-center overflow-hidden bg-[radial-gradient(circle_at_center,rgba(196,125,78,0.13),transparent_68%)] p-5">
               <div className="action-orbit action-orbit-one" />
               <div className="action-orbit action-orbit-two" />
               <div className="relative z-10 flex items-center gap-5">
@@ -758,7 +762,7 @@ function NumberField({ label, value, setValue, min, max, step }: { label: string
   return (
     <label className="block text-[10.5px] font-semibold uppercase tracking-wider text-ink-muted">
       {label}
-      <input type="number" value={value} onChange={(e) => setValue(Number(e.target.value))} min={min} max={max} step={step} className="mt-1.5 h-10 w-full rounded-lg border border-ink-faint/25 bg-bg px-3 font-mono text-[12.5px] normal-case tracking-normal text-ink outline-none focus:border-polaris-500" />
+      <input type="number" inputMode="numeric" value={value} onChange={(e) => setValue(Number(e.target.value))} min={min} max={max} step={step} className="mt-1.5 h-10 w-full min-w-0 rounded-lg border border-ink-faint/25 bg-bg px-3 font-mono text-[12.5px] normal-case tracking-normal text-ink outline-none [appearance:textfield] focus:border-polaris-500 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none" />
     </label>
   );
 }

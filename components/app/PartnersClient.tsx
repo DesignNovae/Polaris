@@ -28,6 +28,7 @@ import { BrandLogo, type BrandKey } from "./BrandLogos";
 import { GemmaOfferRefresh } from "./GemmaOfferRefresh";
 import { Icon } from "./ui";
 import { cn } from "@/lib/cn";
+import { adaptRoadmap } from "@/lib/roadmap/adapt-client";
 
 const BRAND_KEYS = new Set(["notion", "obsidian", "gcal", "github", "khan", "codeforces", "gdrive", "linkedin"]);
 const SAVED_KEY = "polaris.partners.saved";
@@ -412,21 +413,16 @@ function OfferModal({
   async function addToRoadmap() {
     setBusy(true);
     try {
-      const r = await fetch("/api/roadmap/v2/adapt", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          reason: `Add a concrete task that uses "${o.title}" (${o.partnerWebsite || o.officialOfferUrl}) on the matching branch. It addresses: ${m.reasons.join("; ")}. The tool offers: ${o.benefits.join(", ")}.`,
-        }),
-      });
-      const d = await r.json().catch(() => ({}));
-      if (r.ok && d.doc) {
-        roadmapStore.setDoc(d.doc);
+      const result = await adaptRoadmap(
+        `Add a concrete task that uses "${o.title}" (${o.partnerWebsite || o.officialOfferUrl}) on the matching branch. It addresses: ${m.reasons.join("; ")}. The tool offers: ${o.benefits.join(", ")}.`,
+      );
+      if (result.ok) {
+        roadmapStore.setDoc(result.doc);
         roadmapStore.emit("PARTNER_OFFER_ADDED_TO_ROADMAP", `Added "${o.title}" to the roadmap`);
         onToast(`"${o.title}" worked into your roadmap`);
         onClose();
       } else {
-        onToast(d?.error ?? "Couldn't update the roadmap - try again");
+        onToast(result.error);
       }
     } finally {
       setBusy(false);

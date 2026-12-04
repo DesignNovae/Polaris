@@ -16,7 +16,7 @@ import { z } from "zod";
 import { ok, withErrorHandling, parseJson } from "@/lib/api/respond";
 import { requireSession } from "@/lib/authz";
 import { recordProgress } from "@/lib/progress/record";
-import { rateLimit, rateLimitHeaders } from "@/lib/ratelimit";
+import { rateLimit, limitDenied, rateLimitHeaders } from "@/lib/ratelimit";
 import { getProfile, upsertProfile, getRoadmapV2, saveRoadmapV2, deleteRoadmapV2 } from "@/lib/db/collections";
 import { RoadmapConfigSchema, type RoadmapConfig, type EducationLevel } from "@/lib/roadmap/types";
 import { generateRoadmap } from "@/lib/roadmap/generate";
@@ -70,10 +70,7 @@ export const POST = withErrorHandling(async (req) => {
 
   const rl = await rateLimit(session.id, session.plan, "planning");
   if (!rl.allowed) {
-    return NextResponse.json(
-      { error: language === "bn" ? BN_ERRORS.rateLimit : "Rate limit reached - try again in a few minutes." },
-      { status: 429, headers: rateLimitHeaders(rl) },
-    );
+    return limitDenied(rl, language === "bn" ? BN_ERRORS.rateLimit : "Rate limit reached - try again in a few minutes.", language);
   }
 
   const body = (await parseJson(req)) as Record<string, unknown>;

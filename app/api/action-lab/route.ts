@@ -1,11 +1,13 @@
 import type { NextRequest } from "next/server";
 import { z } from "zod";
 import { generateGemmaText, getGemmaModelId, hasGemmaKey } from "@/lib/llm/gemma";
-import { rateLimit, rateLimitHeaders } from "@/lib/ratelimit";
-import { requireSession } from "@/lib/authz";
+import { rateLimit, limitDenied, rateLimitHeaders, clientKey } from "@/lib/ratelimit";
+import { getOptionalSession, requireSession } from "@/lib/authz";
+import { isDemoRequest } from "@/lib/demo/request";
 import { fail, parseJson, withErrorHandling } from "@/lib/api/respond";
 import { finalizeGeneratedLanguage, generationLanguageInstruction, requestLanguage } from "@/lib/i18n/server";
 import type { DecisionResult, EvidenceResult, RoutineCategory, RoutineSuggestion } from "@/lib/action-lab/types";
+import { analyseDecision, statedHours } from "@/lib/action-lab/decision";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -97,11 +99,21 @@ function localize(value: unknown, lang: "en" | "bn"): string {
   return finalizeGeneratedLanguage(String(value ?? ""), lang);
 }
 
+/**
+ * Every tool has a deterministic answer ready, so a slow model is never worth
+ * waiting on: past this ceiling the student gets the fallback instead of a
+ * spinner. Normal answers arrive in roughly 4-12 seconds.
+ */
+const GEMMA_TIMEOUT_MS = 25_000;
+
 async function safeGemmaText(
   request: Parameters<typeof generateGemmaText>[0],
 ): Promise<string | null> {
   try {
-    return await generateGemmaText(request);
+    return await generateGemmaText({
+      ...request,
+      abortSignal: request.abortSignal ?? AbortSignal.timeout(GEMMA_TIMEOUT_MS),
+    });
   } catch (error) {
     console.warn(
       "[action-lab] Gemma request failed; using deterministic fallback:",
@@ -111,45 +123,9 @@ async function safeGemmaText(
   }
 }
 
-function decisionChanges(body: z.infer<typeof decisionSchema>, focuses: string[], lang: "en" | "bn") {
-  const bn = lang === "bn";
-  return [
-    {
-      area: bn ? "পরীক্ষা প্রস্তুতি" : "Test preparation",
-      before: bn ? "সপ্তাহে ২টি সাধারণ অনুশীলন" : "Two mixed blocks each week",
-      after: bn ? "১টি ডায়াগনস্টিক ও ৩টি লক্ষ্যভিত্তিক ব্লক" : "One diagnostic plus three targeted blocks",
-      reason: focuses[0] || body.event,
-    },
-    {
-      area: bn ? "প্রকল্পের প্রমাণ" : "Project evidence",
-      before: bn ? "দুটি সমান্তরাল কাজ" : "Two parallel deliverables",
-      after: bn ? "একটি যাচাইযোগ্য প্রধান ফলাফল" : "One verifiable flagship outcome",
-      reason: focuses[1] || (bn ? "পরীক্ষার চাপ বাড়লেও মান ধরে রাখা" : "Protect quality while test pressure rises"),
-    },
-    {
-      area: bn ? "পর্যালোচনার গতি" : "Review cadence",
-      before: bn ? "মাসিক অগ্রগতি পরীক্ষা" : "Monthly progress check",
-      after: bn ? "প্রতি শুক্রবার স্কোর ও সময় পুনর্মূল্যায়ন" : "Recalculate score and time every Friday",
-      reason: focuses[2] || (bn ? "পরিকল্পনাকে নতুন তথ্যের সঙ্গে মানিয়ে রাখা" : "Keep the roadmap responsive to new evidence"),
-    },
-  ];
-}
-
 function decisionFallback(body: z.infer<typeof decisionSchema>, lang: "en" | "bn"): DecisionResult {
-  const pressure = body.targetScore - body.currentScore;
-  const probabilityAfter = Math.max(12, Math.min(74, 41 + (body.weeklyHours >= 12 ? 4 : -3) - Math.round(Math.max(0, pressure - 150) / 60)));
-  const bn = lang === "bn";
-  return {
-    summary: bn ? "পরিবর্তনটি পরীক্ষার প্রস্তুতিকে তাৎক্ষণিক অগ্রাধিকার দিচ্ছে, তবে প্রকল্প ও আবেদন-প্রমাণের ধারাবাহিকতা বজায় রাখতে হবে।" : "The change makes test preparation the immediate priority while protecting continuity in projects and application evidence.",
-    probabilityBefore: 41,
-    probabilityAfter,
-    risk: probabilityAfter > 41 ? "lower" : probabilityAfter < 38 ? "higher" : "steady",
-    changes: decisionChanges(body, [], lang),
-    nextAction: bn ? "আজই ৪৫ মিনিটের একটি ডায়াগনস্টিক পরীক্ষা দিন এবং তিনটি দুর্বল দক্ষতা লিখে রাখুন।" : "Take a 45-minute diagnostic today and record the three weakest skills.",
-    evidenceToCollect: bn ? "ডায়াগনস্টিক স্কোর, ভুলের তালিকা এবং পরবর্তী সাত দিনের সম্পন্ন অনুশীলন।" : "Diagnostic score, error log, and completed practice from the next seven days.",
-    source: "deterministic-fallback",
-    model: "none",
-  };
+  const { kind: _kind, country: _country, ...analysis } = analyseDecision(body, lang);
+  return { ...analysis, source: "deterministic-fallback", model: "none" };
 }
 
 function evidenceFallback(body: z.infer<typeof evidenceSchema>, lang: "en" | "bn"): EvidenceResult {
@@ -315,15 +291,20 @@ function applyRateLimitHeaders(response: Response, limit: Awaited<ReturnType<typ
 
 export const POST = withErrorHandling(async (req: NextRequest) => {
   const lang = requestLanguage(req);
-  // Action Lab is a workspace surface (/action-lab is gated in middleware); its
-  // API was reachable signed out and metered by IP. Key on the user instead.
-  const user = await requireSession();
-  const limit = await rateLimit(user.id, user.plan, "action-lab");
+  // Action Lab is a workspace surface (/action-lab is gated in middleware), so
+  // signed-in calls are keyed on the user and their plan. The public /demo
+  // copy of the page marks its requests and is metered like the other demo
+  // endpoints: by IP, on the deliberately tight shared "public-demo" budget.
+  // Nothing here reads or writes user data, so the demo path exposes only the
+  // stateless tool output.
+  const user = await getOptionalSession();
+  const isDemo = !user && isDemoRequest(req);
+  if (!user && !isDemo) await requireSession();
+  const limit = user
+    ? await rateLimit(user.id, user.plan, "action-lab")
+    : await rateLimit(clientKey(req), "free", "public-demo");
   if (!limit.allowed) {
-    return applyRateLimitHeaders(
-      fail(429, lang === "bn" ? "অ্যাকশন ল্যাবের সীমা পূর্ণ হয়েছে। কয়েক মিনিট পর আবার চেষ্টা করুন।" : "Action Lab limit reached. Please retry in a few minutes."),
-      limit,
-    );
+    return limitDenied(limit, lang === "bn" ? "অ্যাকশন ল্যাবের সীমা পূর্ণ হয়েছে। কয়েক মিনিট পর আবার চেষ্টা করুন।" : "Action Lab limit reached. Please retry in a few minutes.", lang);
   }
 
   const parsed = bodySchema.safeParse(await parseJson(req));
@@ -335,8 +316,8 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
     let result = decisionFallback(body, lang);
     if (hasGemmaKey(overrideKey)) {
       const text = await safeGemmaText({
-        system: `You are the compact decision engine inside Polaris. ${generationLanguageInstruction(lang)} Return short fields only. Each focus field must be under 14 words. Never promise admission. Gemma 4 is the only generative model used.`,
-        contents: `Baseline: SAT ${body.currentScore}, target ${body.targetScore}, ${body.weeklyHours} hours/week, budget BDT ${body.budgetBdt}, country ${body.targetCountry}. Change: ${body.event}. Current planning indicator: 41. Give three terse planning focuses.`,
+        system: `You are the compact decision engine inside Polaris. ${generationLanguageInstruction(lang)} Return short fields only. summary: one sentence naming the change and its concrete effect, using the student's numbers. focus1-3: one per plan area, each under 16 words, consistent with that area's NOW value and never contradicting it. next_action: one task the student can finish today or this week, with a duration or quantity. evidence_to_collect: the specific artifacts that would prove the step happened. Respect the hours the student says they have now; never tell them to add back time they lost. Never promise admission. Gemma 4 is the only generative model used.`,
+        contents: `Baseline: SAT ${body.currentScore}, target ${body.targetScore}, ${statedHours(body.event) ?? body.weeklyHours} hours/week available now, budget BDT ${body.budgetBdt}, country ${body.targetCountry}. Change: ${body.event}. Change type: ${analyseDecision(body, lang).kind}. Current planning indicator: 41; rule-based estimate after the change: ${result.probabilityAfter}. Plan diff, in order (area: before -> now): ${result.changes.map((item) => `${item.area}: ${item.before} -> ${item.after}`).join("; ")}. Give one focus per area that explains its NOW value for this change and these numbers.`,
         responseJsonSchema: decisionOutputSchema,
         temperature: 0.2,
         maxOutputTokens: 650,
@@ -348,20 +329,25 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
           const data = parseObject(text);
           const rawAfter = Number(data.probability_after);
           const normalizedAfter = rawAfter > 0 && rawAfter <= 1 ? rawAfter * 100 : rawAfter;
-          const after = Math.max(1, Math.min(99, normalizedAfter || 41));
+          // Keep the model's estimate within reach of the rule-based one, so the
+          // ring and the plan diff never tell two different stories.
+          const anchor = result.probabilityAfter;
+          const after = Math.round(Math.max(anchor - 10, Math.min(anchor + 10, normalizedAfter || anchor)));
+          const focuses = [1, 2, 3].map((n) => localize(data[`focus${n}`], lang));
           result = {
-            summary: localize(data.summary, lang),
+            summary: localize(data.summary, lang) || result.summary,
             probabilityBefore: 41,
             probabilityAfter: after,
-            risk: ["lower", "steady", "higher"].includes(String(data.risk)) ? String(data.risk) as DecisionResult["risk"] : "steady",
-            changes: decisionChanges(body, [1, 2, 3].map((n) => localize(data[`focus${n}`], lang)), lang),
-            nextAction: localize(data.next_action, lang),
-            evidenceToCollect: localize(data.evidence_to_collect, lang),
+            risk: after > 41 ? "lower" : after < 39 ? "higher" : "steady",
+            changes: result.changes.map((item, index) => ({ ...item, reason: focuses[index] || item.reason })),
+            nextAction: localize(data.next_action, lang) || result.nextAction,
+            evidenceToCollect: localize(data.evidence_to_collect, lang) || result.evidenceToCollect,
             source: "gemma4",
             model: getGemmaModelId(),
           };
-        } catch {
+        } catch (error) {
           // Keep the deterministic result if Gemma returns malformed JSON.
+          console.warn("[action-lab] unparseable Gemma output; using deterministic fallback:", error instanceof Error ? error.message : String(error));
         }
       }
     }
@@ -393,8 +379,9 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
             source: "gemma4",
             model: getGemmaModelId(),
           };
-        } catch {
+        } catch (error) {
           // Keep the deterministic result if Gemma returns malformed JSON.
+          console.warn("[action-lab] unparseable Gemma output; using deterministic fallback:", error instanceof Error ? error.message : String(error));
         }
       }
     }
@@ -459,8 +446,9 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
               model: getGemmaModelId(),
             };
           }
-        } catch {
+        } catch (error) {
           // Keep the deterministic result if Gemma returns malformed JSON.
+          console.warn("[action-lab] unparseable Gemma output; using deterministic fallback:", error instanceof Error ? error.message : String(error));
         }
       }
     }

@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server";
 import { z } from "zod";
 import { ok, parseJson, withErrorHandling } from "@/lib/api/respond";
-import { rateLimit, rateLimitHeaders, clientKey } from "@/lib/ratelimit";
+import { rateLimit, limitDenied, rateLimitHeaders, clientKey } from "@/lib/ratelimit";
 import { RoadmapConfigSchema, type EducationLevel } from "@/lib/roadmap/types";
 import { generateRoadmap } from "@/lib/roadmap/generate";
 import type { GradeLevel, StudentProfile } from "@/lib/profile";
@@ -24,7 +24,7 @@ const LEVEL_TO_GRADE: Record<EducationLevel, GradeLevel> = {
 export const POST = withErrorHandling(async (req) => {
   const language = requestLanguage(req);
   const limit = await rateLimit(clientKey(req), "free", "public-demo");
-  if (!limit.allowed) return Response.json({ error: language === "bn" ? BN_ERRORS.demoLimit : "Public generation limit reached. Please retry in a few minutes." }, { status: 429, headers: rateLimitHeaders(limit) });
+  if (!limit.allowed) return limitDenied(limit, language === "bn" ? BN_ERRORS.demoLimit : "Public generation limit reached. Please retry in a few minutes.", language);
   const body = (await parseJson(req)) as Record<string, unknown>;
   const config = RoadmapConfigSchema.parse(body);
   const seed = ProfileSeedSchema.parse(body.profileSeed ?? {});

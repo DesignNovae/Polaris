@@ -114,7 +114,33 @@ export function RoadmapPageClient({
 
   const buildSchedule = useCallback(async (request: { upgradeLegacy?: boolean; yearIndex?: number; unitIndex?: number }) => {
     if (demo) {
-      setToast("Schedule generation is available from a saved roadmap.");
+      // The demo keeps no saved roadmap to expand in place, so it rebuilds the
+      // plan from the same settings through the public generator, which
+      // returns Year 1 scheduled week by week. Later years stay as summaries.
+      if (!request.upgradeLegacy || !doc) {
+        setToast("The demo schedules Year 1 in detail; later years expand in your own workspace.");
+        return;
+      }
+      setScheduleBusy(true);
+      try {
+        const response = await fetch(apiBase, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ ...doc.config, profileSeed: initialProfile ?? {} }),
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || !data.doc) {
+          setToast(data?.error ?? "Schedule generation failed - your current roadmap is unchanged.");
+          return;
+        }
+        const next: RoadmapDoc = { ...(data.doc as RoadmapDoc), roadmapId: doc.roadmapId, adaptations: doc.adaptations };
+        setDoc(next);
+        roadmapStore.setDoc(next);
+        setActivePhase(0);
+        setToast("Weekly schedule built.");
+      } finally {
+        setScheduleBusy(false);
+      }
       return;
     }
     setScheduleBusy(true);
@@ -141,7 +167,7 @@ export function RoadmapPageClient({
     } finally {
       setScheduleBusy(false);
     }
-  }, [apiBase, demo]);
+  }, [apiBase, demo, doc, initialProfile]);
 
   const openNode = useCallback((id: string | null) => {
     setOpenNodeId(id);

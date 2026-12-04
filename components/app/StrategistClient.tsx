@@ -27,7 +27,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { gemmaHeaders, getBrowserKnowledgeNotes } from "@/lib/gemma/browser-key";
 import type { StrategistChunk } from "@/lib/strategist/schemas";
 import { Card, Pill, Tag, Avatar, Icon } from "./ui";
-import { QuotaModal, resetHintFrom, type QuotaState } from "./QuotaModal";
+import { QuotaModal, readErrorMessage, resetHintFrom, type QuotaState } from "./QuotaModal";
 import { roadmapStore, strategistContextPayload } from "@/lib/roadmap/store";
 import { MarkdownMessage, type CitationSource } from "./MarkdownMessage";
 import { ChatHistoryRail } from "./ChatHistoryRail";
@@ -37,6 +37,7 @@ import {
   appendDemoStrategistMessage,
   ensureDemoStrategistThread,
   getDemoStrategistThread,
+  recentTurns,
   selectDemoStrategistThread,
 } from "@/lib/demo/strategist-history";
 
@@ -116,6 +117,9 @@ export function StrategistClient({
       gap: true,
     },
   ]);
+  // Read when sending, so the request carries the turns before this question.
+  const messagesRef = useRef(messages);
+  messagesRef.current = messages;
   const [input, setInput] = useState("");
   const [streaming, setStreaming] = useState(false);
   const [thinking, setThinking] = useState<string | null>(null);
@@ -148,13 +152,18 @@ export function StrategistClient({
   }, []);
 
   /* ─── Chat history state ─── */
-  const [threadId, setThreadId] = useState<string | null>(demo ? "demo-conversation" : null);
+  // Null until the shared active thread is restored below; in the demo a null
+  // id already resolves to the active thread.
+  const [threadId, setThreadId] = useState<string | null>(null);
+  // The first sync run happens before the restore lands; writing then would
+  // overwrite the shared key (and point the side chat at the wrong thread).
+  const restoredRef = useRef(false);
 
   // Restore the thread shared with the right-rail chat, and pick up any
   // one-shot draft handed off from a weekly task ("Ask Strategist for help").
   useEffect(() => {
     try {
-      const tid = localStorage.getItem(ACTIVE_THREAD_KEY);
+      const tid = localStorage.getItem(ACTIVE_THREAD_KEY) || (demo ? getDemoStrategistThread()?.id ?? null : null);
       if (tid) setThreadId(tid);
       const draft = localStorage.getItem(DRAFT_KEY);
       if (draft) {
@@ -162,10 +171,14 @@ export function StrategistClient({
         localStorage.removeItem(DRAFT_KEY);
       }
     } catch { /* ignore */ }
-  }, []);
+  }, [demo]);
 
   // Keep the shared key in sync so the right-rail picks up this conversation.
   useEffect(() => {
+    if (!restoredRef.current) {
+      restoredRef.current = true;
+      return;
+    }
     try {
       if (threadId) {
         localStorage.setItem(ACTIVE_THREAD_KEY, threadId);
@@ -491,10 +504,20 @@ export function StrategistClient({
         const response = await fetch("/api/demo/strategist", {
           method: "POST",
           headers: { "content-type": "application/json", ...gemmaHeaders() },
-          body: JSON.stringify({ message: text, section: "strategist", roadmapSummary: JSON.stringify(strategistContextPayload(roadmapStore.get())), knowledgeNotes: getBrowserKnowledgeNotes() }),
+          body: JSON.stringify({ message: text, history: recentTurns(messagesRef.current), section: "strategist", roadmapSummary: JSON.stringify(strategistContextPayload(roadmapStore.get())), knowledgeNotes: getBrowserKnowledgeNotes() }),
         });
+        if (response.status === 429) {
+          setMessages((m) => m.slice(0, -1));
+          setQuota({ kind: "plan", topTier: true, resetHint: resetHintFrom(response.headers.get("X-RateLimit-Reset")) });
+          return;
+        }
         const data = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(data?.error || "The Strategist is temporarily unavailable.");
+        if (!response.ok) {
+          // Show the server's own reason (busy, over capacity) instead of the
+          // generic "disconnected" line the catch below uses for network loss.
+          setMessages((items) => patchLast(items, (message) => ({ ...message, text: data?.error || "The Strategist is temporarily unavailable." })));
+          return;
+        }
         const sources: WebSource[] = (data.sources || []).map((source: { title?: string }) => ({ label: source.title || "Polaris knowledge base", uri: "#", kind: "kb" as const }));
         setMessages((items) => patchLast(items, (message) => ({ ...message, text: data.text, sources })));
         if (tid) void persistMessage(tid, "assistant", data.text, { sources, mode });
@@ -529,7 +552,7 @@ export function StrategistClient({
         return;
       }
       if (!res.ok || !res.body) {
-        const err = await res.text().catch(() => "The Strategist is unavailable right now.");
+        const err = await readErrorMessage(res, "The Strategist is unavailable right now.");
         setMessages((m) => patchLast(m, (msg) => ({ ...msg, text: err })));
         return;
       }

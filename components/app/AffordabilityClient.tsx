@@ -18,6 +18,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/cn";
 import { Card, SectionTitle, Btn, Pill, Progress } from "./ui";
 import { formatBdt, assessAffordability } from "@/lib/affordability/model";
+import { rankScholarshipList, type DegreeLevel, type RawScholarship } from "@/lib/affordability/scholarship-rank";
 
 type Tier = "elite" | "top10" | "top50" | "top100" | "top200" | "regional";
 
@@ -65,18 +66,21 @@ const VERDICT = {
 } as const;
 
 export function AffordabilityClient({
-  countries, defaultCountry, demoScholarships,
+  countries, defaultCountry, defaultTier = "top50", demoScholarshipPool, demoDegree,
 }: {
   countries: string[];
   defaultCountry: string;
+  defaultTier?: Tier;
   /**
-   * Demo mode. The cost model is pure, so the demo runs it in the browser and
-   * uses a seeded award list instead of calling the authenticated API.
+   * Demo mode. The cost model and the award ranking are both pure, so the demo
+   * runs them in the browser on the real scholarship dataset instead of
+   * calling the authenticated API.
    */
-  demoScholarships?: Scholarship[];
+  demoScholarshipPool?: RawScholarship[];
+  demoDegree?: DegreeLevel;
 }) {
   const [country, setCountry] = useState(defaultCountry);
-  const [tier, setTier] = useState<Tier>("top50");
+  const [tier, setTier] = useState<Tier>(defaultTier);
   const [budgetLakh, setBudgetLakh] = useState(15);
   const [aidPct, setAidPct] = useState(0);
   const [years, setYears] = useState(4);
@@ -89,11 +93,12 @@ export function AffordabilityClient({
   const annualBudgetBdt = useMemo(() => Math.round(budgetLakh * 100_000), [budgetLakh]);
 
   const run = useCallback(async () => {
-    if (demoScholarships) {
-      setAssessment(assessAffordability({
+    if (demoScholarshipPool) {
+      const next = assessAffordability({
         country, tier, annualBudgetBdt, aidRatio: aidPct / 100, years,
-      }) as Assessment);
-      setScholarships(demoScholarships);
+      }) as Assessment;
+      setAssessment(next);
+      setScholarships(next.supported ? rankScholarshipList(demoScholarshipPool, country, next.gapAnnualBdt, demoDegree) : []);
       return;
     }
     setBusy(true);
@@ -115,7 +120,7 @@ export function AffordabilityClient({
     } finally {
       setBusy(false);
     }
-  }, [country, tier, annualBudgetBdt, aidPct, years, demoScholarships]);
+  }, [country, tier, annualBudgetBdt, aidPct, years, demoScholarshipPool, demoDegree]);
 
   // Debounced so dragging a slider doesn't fire a request per pixel.
   useEffect(() => {

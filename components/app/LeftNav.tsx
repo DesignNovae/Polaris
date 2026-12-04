@@ -18,7 +18,7 @@ import { Pill, KBD } from "./ui";
 import { PathSwitcher } from "./PathSwitcher";
 import { StreakWidget } from "./StreakWidget";
 import { cn } from "@/lib/cn";
-import { ProBadge } from "./ProBadge";
+import { EliteBadge, ProBadge } from "./ProBadge";
 import { CompassLogo } from "@/components/Nav";
 
 type Props = {
@@ -200,20 +200,12 @@ function NavGlyph({ id }: { id: NavItem["id"] }) {
 /**
  * PlanBadge - designed specifically for the LeftNav's dark-glass surface.
  * The generic Pill component's contrast values don't pop against the dark
- * glass background, so we ship a tuned variant here: solid gradient fill
- * for paid tiers + subtle dark-glass overlay for free.
+ * glass background, so we ship a tuned variant here: the shared shader
+ * capsule for paid tiers (Pro and Elite look identical) + subtle dark-glass
+ * overlay for free.
  */
 function PlanBadge({ plan }: { plan: Plan }) {
-  if (plan === "elite") {
-    return (
-      <span className="ml-auto relative inline-flex items-center gap-1 rounded-full px-2.5 py-[3px] text-[10.5px] font-bold tracking-wider uppercase text-white shadow-sm overflow-hidden"
-        style={{ background: "linear-gradient(135deg, #5B8C6D 0%, #4A7458 60%, #365A41 130%)" }}
-      >
-        <span className="h-1 w-1 rounded-full bg-aurora-100 shadow-[0_0_6px_rgba(255,255,255,0.6)]"/>
-        Elite
-      </span>
-    );
-  }
+  if (plan === "elite") return <EliteBadge />;
   if (plan === "pro") return <ProBadge />;
   return (
     <span className="ml-auto inline-flex items-center gap-1 rounded-full px-2.5 py-[3px] text-[10.5px] font-bold tracking-wider uppercase text-paper/85 bg-white/[0.10] ring-1 ring-inset ring-white/[0.18]">

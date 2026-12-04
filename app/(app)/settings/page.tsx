@@ -68,7 +68,7 @@ export default async function SettingsPage() {
   ]);
   if (!u) throw new Error("Account incomplete");
   const plan = u.plan ?? "free";
-  const planTone = plan === "elite" ? "aurora" : plan === "pro" ? "polaris" : "ink";
+  const planTone = plan === "free" ? "ink" : "polaris";
   const connectedCount = connections.filter((c) => c.status === "connected").length;
   const acceptedLinks = links.filter((l) => l.status === "accepted").length;
 

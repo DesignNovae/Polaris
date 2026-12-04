@@ -15,26 +15,36 @@ function comparisonKey(value: string): string {
 }
 
 function cleanParagraph(paragraph: string): string {
-  const sentences = paragraph
-    .split(/(?<=[.!?।])\s+/u)
-    .map((item) => item.trim())
-    .filter(Boolean);
-  if (sentences.length < 2) return paragraph.trim();
-
+  // Work line by line: list items, table rows and headings are separated by
+  // single newlines, and splitting sentences across them then joining with a
+  // space flattened every Markdown list and table into one line.
   const seen = new Map<string, number>();
-  const kept: string[] = [];
-  for (const sentence of sentences) {
-    const key = comparisonKey(sentence);
-    if (!key) continue;
-    const count = seen.get(key) ?? 0;
-    // A repeated sentence may be rhetorical once. A third copy is always a
-    // generation loop, and consecutive duplicates are never useful here.
-    const previous = kept.length ? comparisonKey(kept[kept.length - 1]) : "";
-    if (previous === key || count >= 2) continue;
-    seen.set(key, count + 1);
-    kept.push(sentence);
-  }
-  return kept.join(" ");
+  let previous = "";
+  const lines = paragraph.split("\n").flatMap((line) => {
+    const indent = /^\s*/.exec(line)?.[0] ?? "";
+    const sentences = line
+      .trim()
+      .split(/(?<=[.!?।])[ \t]+/u)
+      .map((item) => item.trim())
+      .filter(Boolean);
+    const kept: string[] = [];
+    for (const sentence of sentences) {
+      const key = comparisonKey(sentence);
+      if (!key) {
+        kept.push(sentence); // pure punctuation, e.g. a table divider row
+        continue;
+      }
+      const count = seen.get(key) ?? 0;
+      // A repeated sentence may be rhetorical once. A third copy is always a
+      // generation loop, and consecutive duplicates are never useful here.
+      if (previous === key || count >= 2) continue;
+      seen.set(key, count + 1);
+      previous = key;
+      kept.push(sentence);
+    }
+    return kept.length ? [indent + kept.join(" ")] : [];
+  });
+  return lines.join("\n").trim();
 }
 
 export function stabilizeGeneratedText(value: string): string {

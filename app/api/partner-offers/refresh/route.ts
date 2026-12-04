@@ -4,8 +4,9 @@ import { fail, parseJson, withErrorHandling } from "@/lib/api/respond";
 import { finalizeGeneratedLanguage, generationLanguageInstruction, requestLanguage } from "@/lib/i18n/server";
 import { generateGemmaText, getGemmaModelId, hasGemmaKey } from "@/lib/llm/gemma";
 import { tavilySearch, shortDomain, type WebSearchResult } from "@/lib/llm/web-search";
-import { rateLimit, rateLimitHeaders } from "@/lib/ratelimit";
-import { requirePlan } from "@/lib/authz";
+import { rateLimit, limitDenied, rateLimitHeaders, clientKey } from "@/lib/ratelimit";
+import { getOptionalSession, requirePlan } from "@/lib/authz";
+import { isDemoRequest } from "@/lib/demo/request";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -136,18 +137,23 @@ async function officialOfferEvidence(): Promise<WebSearchResult[]> {
 export const POST = withErrorHandling(async (req: NextRequest) => {
   const lang = requestLanguage(req);
   // FEATURE_ACCESS.partners declares minPlan "pro" - enforce it here, not by
-  // hiding the button.
-  const user = await requirePlan("pro");
-  const limit = await rateLimit(user.id, user.plan, "partner-refresh");
+  // hiding the button. The public /demo workspace (Elite, no session) gets the
+  // same stateless refresh on the shared IP-keyed "public-demo" budget.
+  const isDemo = !(await getOptionalSession()) && isDemoRequest(req);
+  const limit = isDemo
+    ? await rateLimit(clientKey(req), "free", "public-demo")
+    : await (async () => {
+        const user = await requirePlan("pro");
+        return rateLimit(user.id, user.plan, "partner-refresh");
+      })();
   if (!limit.allowed) {
-    const response = fail(
-      429,
+    return limitDenied(
+      limit,
       lang === "bn"
         ? "লাইভ অফার যাচাইয়ের সীমা পূর্ণ হয়েছে। কয়েক মিনিট পর আবার চেষ্টা করুন।"
         : "The live offer check limit has been reached. Please retry in a few minutes.",
+      lang,
     );
-    for (const [key, value] of Object.entries(rateLimitHeaders(limit))) response.headers.set(key, value);
-    return response;
   }
 
   const parsed = bodySchema.safeParse(await parseJson(req));
@@ -238,6 +244,12 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
     temperature: 0.1,
     maxOutputTokens: 1100,
     thinkingLevel: "minimal",
+    abortSignal: AbortSignal.timeout(35_000),
+  }).catch((error: unknown) => {
+    // An outage reads as "no new verified offer", which the response below
+    // already explains; it must not become a 500.
+    console.warn("[partner-offers] model unavailable:", error instanceof Error ? error.message.slice(0, 200) : String(error));
+    return null;
   });
 
   let offers: Array<{

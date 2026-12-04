@@ -80,3 +80,6 @@ desktop.ini
 test-db-hardcoded.js
 .env*
 /.claude
+
+# graphify knowledge graph output
+graphify-out/

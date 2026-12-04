@@ -13,7 +13,7 @@ import { NextResponse } from "next/server";
 import { ZodError } from "zod";
 import { requireSession } from "@/lib/authz";
 import { HttpError, parseJson } from "@/lib/api/respond";
-import { rateLimit, rateLimitHeaders } from "@/lib/ratelimit";
+import { rateLimit, limitDenied, rateLimitHeaders } from "@/lib/ratelimit";
 import { StrategistRequestSchema } from "@/lib/strategist/schemas";
 import { sseHeaders, strategistStream } from "@/lib/strategist/stream";
 import { getProfile, getLatestRoadmap, getRoadmapV2, getMessages } from "@/lib/db/collections";
@@ -45,10 +45,7 @@ export async function POST(req: Request) {
 
     const rl = await rateLimit(user.id, user.plan, "chat");
     if (!rl.allowed) {
-      return NextResponse.json(
-        { error: language === "bn" ? BN_ERRORS.rateLimit : "Rate limit reached. Slow down for a few minutes." },
-        { status: 429, headers: rateLimitHeaders(rl) },
-      );
+      return limitDenied(rl, language === "bn" ? BN_ERRORS.rateLimit : "Rate limit reached. Slow down for a few minutes.", language);
     }
 
     const body = StrategistRequestSchema.parse(await parseJson(req));

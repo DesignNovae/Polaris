@@ -12,7 +12,7 @@ import { z } from "zod";
 import { ok, fail, withErrorHandling, parseJson } from "@/lib/api/respond";
 import { requireSession } from "@/lib/authz";
 import { recordProgress } from "@/lib/progress/record";
-import { rateLimit, rateLimitHeaders } from "@/lib/ratelimit";
+import { rateLimit, limitDenied, rateLimitHeaders } from "@/lib/ratelimit";
 import { replanWeeklyTasks, serializeWeeklyTask } from "@/lib/tasks/weekly";
 import { NextResponse } from "next/server";
 
@@ -30,10 +30,7 @@ export const POST = withErrorHandling(async (req) => {
 
   const rl = await rateLimit(session.id, session.plan, "planning");
   if (!rl.allowed) {
-    return NextResponse.json(
-      { error: "Rate limit reached. Try the replan again in a few minutes." },
-      { status: 429, headers: rateLimitHeaders(rl) },
-    );
+    return limitDenied(rl, "Rate limit reached. Try the replan again in a few minutes.");
   }
 
   const body = schema.parse(await parseJson(req).catch(() => ({})));

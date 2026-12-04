@@ -176,6 +176,31 @@ async function pipeline(
   return data.map((d) => d.result);
 }
 
+export type LimiterHealth =
+  | { configured: false }
+  | { configured: true; ok: true; latencyMs: number }
+  | { configured: true; ok: false; error: string };
+
+/**
+ * Write one small key to the limiter store and report whether it answered.
+ *
+ * Upstash deletes a free database after 14 days without commands, and every
+ * metered scope fails closed when the store is gone - which is how the whole
+ * AI surface went dark once already. The daily cron calls this so the store
+ * never sits idle, and its result doubles as a health check.
+ */
+export async function pingLimiterStore(): Promise<LimiterHealth> {
+  const cfg = redisConfig();
+  if (!cfg) return { configured: false };
+  const startedAt = Date.now();
+  try {
+    await pipeline(cfg, [["SET", "polaris:keepalive", new Date(startedAt).toISOString()]]);
+    return { configured: true, ok: true, latencyMs: Date.now() - startedAt };
+  } catch (err) {
+    return { configured: true, ok: false, error: err instanceof Error ? err.message : String(err) };
+  }
+}
+
 /**
  * Sorted-set sliding window: drop everything older than the window, record this
  * hit, count what remains. A denied request removes the member it just added,
@@ -269,6 +294,23 @@ export function rateLimitHeaders(r: Result): Record<string, string> {
 }
 
 /** The message a denied request should carry, in the requested language. */
+/**
+ * The response for a denied request. A real budget exhaustion is a 429 with
+ * the caller's message. A denial caused by an unreachable limiter store is a
+ * 503 instead: the user has not used anything up, and a 429 would make every
+ * client tell them they hit their plan limit (and offer an upgrade) when the
+ * actual fault is ours.
+ */
+export function limitDenied(r: Result, message: string, lang: "en" | "bn" = "en"): Response {
+  const unavailable = r.degraded === true;
+  return Response.json(
+    unavailable
+      ? { error: rateLimitMessage(r, lang), code: "LIMITER_UNAVAILABLE" }
+      : { error: message },
+    { status: unavailable ? 503 : 429, headers: rateLimitHeaders(r) },
+  );
+}
+
 export function rateLimitMessage(r: Result, lang: "en" | "bn"): string {
   if (r.degraded) {
     return lang === "bn"

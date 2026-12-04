@@ -1,5 +1,6 @@
 import { clerkMiddleware } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
+import { isUnknownDemoSection } from "@/lib/demo/sections";
 
 /**
  * Auth gate for the protected areas.
@@ -51,6 +52,11 @@ export default clerkMiddleware(async (auth, req) => {
   // Resource-level checks in layouts and handlers are authoritative. This
   // early redirect preserves a fast signed-out experience and remains a
   // defence-in-depth layer without Clerk's deprecated path matcher.
+  if (isUnknownDemoSection(req.nextUrl.pathname)) {
+    // No route matches the rewrite target, so Next serves its not-found page
+    // with a real 404 status instead of a streamed 200.
+    return NextResponse.rewrite(new URL("/_polaris-not-found", req.url));
+  }
   if (!isProtectedPath(req.nextUrl.pathname)) return NextResponse.next();
 
   const { userId } = await auth();

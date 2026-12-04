@@ -37,6 +37,9 @@ import {
 import { UniversityLogo } from "./UniversityLogo";
 import { Icon } from "./ui";
 import { cn } from "@/lib/cn";
+import { createDeadline } from "@/lib/demo/deadlines";
+import { adaptRoadmap } from "@/lib/roadmap/adapt-client";
+import { loadWatched, recordWatched, type WatchedItem } from "@/lib/demo/watched";
 
 /* ─── seed-data shapes (match data/*.json) ─── */
 
@@ -393,21 +396,16 @@ function StoryModal({
   async function applyStrategy() {
     setApplyBusy(true);
     try {
-      const r = await fetch("/api/roadmap/v2/adapt", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          reason: `Apply the strategy from this admit case study where relevant to my level and timeline: "${s.title}". What worked for them: ${s.whatWorked.slice(0, 400)}`,
-        }),
-      });
-      const d = await r.json().catch(() => ({}));
-      if (r.ok && d.doc) {
-        roadmapStore.setDoc(d.doc);
+      const result = await adaptRoadmap(
+        `Apply the strategy from this admit case study where relevant to my level and timeline: "${s.title}". What worked for them: ${s.whatWorked.slice(0, 400)}`,
+      );
+      if (result.ok) {
+        roadmapStore.setDoc(result.doc);
         roadmapStore.emit("RESOURCE_ADDED_TO_ROADMAP", `Applied strategy from "${s.title}" to the roadmap`);
         onToast("Roadmap adapted with this strategy");
         onClose();
       } else {
-        onToast(d?.error ?? "Couldn't adapt the roadmap - try again");
+        onToast(result.error);
       }
     } finally {
       setApplyBusy(false);
@@ -552,10 +550,7 @@ function ScholarshipExplorer({
       let year = now.getFullYear();
       if (now.getMonth() + 1 > meta.windowMonth) year += 1;
       const iso = `${year}-${String(meta.windowMonth).padStart(2, "0")}-15`;
-      const r = await fetch("/api/deadlines", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
+      const result = await createDeadline({
           date: iso,
           title: `${s.name} - typical window`,
           kind: "soft",
@@ -570,11 +565,12 @@ function ScholarshipExplorer({
             { id: "c2", text: "Documents gathered", done: false },
             { id: "c3", text: "Submitted", done: false },
           ],
-        }),
       });
-      if (r.ok) {
+      if (result.ok) {
         roadmapStore.emit("SCHOLARSHIP_DEADLINE_ADDED", `Added ${s.name} deadline window to the calendar`);
         onToast(`${s.name} window added to your calendar - verify exact date on the official page`);
+      } else {
+        onToast(result.error);
       }
     } finally {
       setBusyId(null);
@@ -875,9 +871,8 @@ function Guides() {
    * Loaded once from MongoDB when the tab opens. */
   const [watched, setWatched] = useState<WatchedItem[]>([]);
   useEffect(() => {
-    fetch("/api/resources/watched")
-      .then((res) => res.json())
-      .then((rows) => setWatched(rows))
+    loadWatched()
+      .then(setWatched)
       .catch(() => setWatched([]));
   }, []);
 
@@ -897,11 +892,7 @@ function Guides() {
       };
       return [updated, ...current.filter((w) => w.ref !== ref)]; // move to top
     });
-    fetch("/api/resources/watched", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ref, title }),
-    }).catch(() => {});
+    recordWatched(ref, title).catch(() => {});
   }
 
   return (
@@ -948,12 +939,6 @@ function Guides() {
 }
 
 /* One row of my watch history, as /api/resources/watched sends it. */
-type WatchedItem = {
-  ref: string;
-  title: string;
-  plays: number;
-  lastWatchedAt: string;
-};
 
 /* ─── Watch history panel ─── */
 

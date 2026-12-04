@@ -18,6 +18,7 @@ import { cn } from "@/lib/cn";
 import { nodeProgressFromTasks, recomputeStatuses, type RoadmapDoc, type RoadmapNode } from "@/lib/roadmap/types";
 import { isYouTubeId, resourcesForTask } from "@/lib/roadmap/resources";
 import { roadmapStore, nodeTip } from "@/lib/roadmap/store";
+import { loadWatched, recordWatched } from "@/lib/demo/watched";
 
 const TYPE_LABEL: Record<RoadmapNode["type"], string> = {
   study: "Study", practice: "Practice", project: "Project",
@@ -57,19 +58,14 @@ export function RoadmapNodeModal({
    * requires every hook to run in the same order on every render. */
   const [watched, setWatched] = useState<string[]>([]);
   useEffect(() => {
-    fetch("/api/resources/watched")
-      .then((res) => res.json())
-      .then((rows: Array<{ ref: string }>) => setWatched(rows.map((row) => row.ref)))
+    loadWatched()
+      .then((rows) => setWatched(rows.map((row) => row.ref)))
       .catch(() => setWatched([]));
   }, []);
 
   function markWatched(ref: string, title: string) {
     setWatched((current) => [...current, ref]);
-    fetch("/api/resources/watched", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ref, title }),
-    }).catch(() => {});
+    recordWatched(ref, title).catch(() => {});
   }
 
   if (!found) return null;

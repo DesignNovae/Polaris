@@ -19,7 +19,7 @@ export const BN_JUDGE_WORKSPACE: Record<string, string> = {
   "Focus on computer science": "কম্পিউটার সায়েন্সে মনোযোগ দিন",
   "Focus on computer science programs": "কম্পিউটার সায়েন্স প্রোগ্রামে মনোযোগ দিন",
   "Computer Science": "কম্পিউটার সায়েন্স",
-  "Pro Student": "প্রো শিক্ষার্থী",
+  "Elite Student": "এলিট শিক্ষার্থী",
   "Bangladesh": "বাংলাদেশ",
   "Profile": "প্রোফাইল",
   "Password & security": "পাসওয়ার্ড ও নিরাপত্তা",

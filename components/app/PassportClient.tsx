@@ -182,7 +182,33 @@ export function PassportClient({
         sub="One page you can send to a teacher, a consultant or a committee. Each claim sits next to the artifact that proves it - and the ones with nothing behind them are shown, not hidden."
       />
 
-      {/* ── Share bar ── */}
+      {/* ── Share bar ──
+          The demo passport is not stored anywhere, so it has no link to copy,
+          no view count and nothing to publish; it says so instead. */}
+      {readOnly ? (
+        <Card className="mt-8 p-5">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2.5">
+                <Pill tone="ink">Demo</Pill>
+                <span className="text-[12.5px] text-ink-dim tabular-nums">
+                  {stats.verified}/{stats.total} evidenced · {stats.coverage}% coverage
+                </span>
+              </div>
+              <p className="mt-2 max-w-xl text-[12px] leading-relaxed text-ink-dim">
+                This is the demo student&apos;s passport. Create an account to attach your own
+                evidence and publish a private link you can send to a teacher or a committee.
+              </p>
+            </div>
+            <Link
+              href="/signup"
+              className="shrink-0 rounded-full bg-ink px-4 py-2 text-[13px] font-semibold text-paper transition-colors hover:bg-polaris-700"
+            >
+              Build your passport
+            </Link>
+          </div>
+        </Card>
+      ) : (
       <Card className="mt-8 p-5">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="min-w-0">
@@ -236,6 +262,7 @@ export function PassportClient({
           </div>
         </div>
       </Card>
+      )}
 
       {error && (
         <p className="mt-3 text-[12.5px] text-rose-600">{error}</p>
@@ -253,7 +280,7 @@ export function PassportClient({
               Attested by Polaris
             </h3>
             <Link
-              href="/achievements"
+              href={readOnly ? "/demo/achievements" : "/achievements"}
               className="text-[12px] font-semibold text-polaris-700 hover:underline dark:text-polaris-300"
             >
               See all achievements
@@ -285,7 +312,7 @@ export function PassportClient({
         </Card>
       )}
 
-      <div className="mt-6 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,380px)]">
+      <div className={cn("mt-6 grid gap-5", !readOnly && "lg:grid-cols-[minmax(0,1fr)_minmax(0,380px)]")}>
         {/* ── Claims ── */}
         <div className="space-y-3">
           {passport.claims.length === 0 && (
@@ -345,6 +372,7 @@ export function PassportClient({
                         )}
                       </div>
                     </div>
+                    {!readOnly && (
                     <div className="flex shrink-0 gap-1">
                       <button
                         type="button"
@@ -371,6 +399,7 @@ export function PassportClient({
                         Remove
                       </button>
                     </div>
+                    )}
                   </div>
                 </Card>
               </motion.div>
@@ -378,7 +407,8 @@ export function PassportClient({
           </AnimatePresence>
         </div>
 
-        {/* ── Editor ── */}
+        {/* ── Editor ── (not offered on the read-only demo) */}
+        {!readOnly && (
         <Card className="h-fit p-5">
           <h3 className="font-serif text-[16px] font-bold text-ink">
             {draft.id ? "Edit claim" : "Add a claim"}
@@ -391,7 +421,7 @@ export function PassportClient({
               onChange={(e) => setDraft({ ...draft, claim: e.target.value })}
               rows={2}
               maxLength={220}
-              placeholder="Led a six-person robotics team to the national final"
+              placeholder="e.g. Finished a university-level CS course"
               className="mt-1.5 w-full resize-none rounded-lg border border-polaris-500/15 bg-paper-soft px-3 py-2 text-[13.5px] text-ink outline-none focus:border-polaris-400 dark:bg-white/[0.04]"
             />
           </label>
@@ -438,7 +468,7 @@ export function PassportClient({
             <input
               value={draft.verifiedSignal}
               onChange={(e) => setDraft({ ...draft, verifiedSignal: e.target.value })}
-              placeholder="Placed 2nd of 40 teams, verified on the official result page"
+              placeholder="e.g. Certificate lists my name, course and final grade"
               className="mt-1.5 w-full rounded-lg border border-polaris-500/15 bg-paper-soft px-3 py-2 text-[13.5px] text-ink outline-none focus:border-polaris-400 dark:bg-white/[0.04]"
             />
           </label>
@@ -450,7 +480,7 @@ export function PassportClient({
             <input
               value={draft.gap}
               onChange={(e) => setDraft({ ...draft, gap: e.target.value })}
-              placeholder="Does not establish my individual contribution"
+              placeholder="e.g. Does not show how the course was assessed"
               className="mt-1.5 w-full rounded-lg border border-polaris-500/15 bg-paper-soft px-3 py-2 text-[13.5px] text-ink outline-none focus:border-polaris-400 dark:bg-white/[0.04]"
             />
           </label>
@@ -492,7 +522,7 @@ export function PassportClient({
                   post({ action: "settings", settings: { headline: e.target.value } })
                 }
                 maxLength={120}
-                placeholder="HSC 2027 · targeting computer science in the US"
+                placeholder="e.g. HSC · applying for undergraduate computer science"
                 className="mt-1.5 w-full rounded-lg border border-polaris-500/15 bg-paper-soft px-3 py-2 text-[13px] text-ink outline-none focus:border-polaris-400 dark:bg-white/[0.04]"
               />
             </label>
@@ -512,6 +542,7 @@ export function PassportClient({
             </label>
           </div>
         </Card>
+        )}
       </div>
     </div>
   );

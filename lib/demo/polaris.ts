@@ -8,12 +8,13 @@ import type { BookingView } from "@/components/app/BookingsClient";
 import type { TxDto } from "@/components/app/TransactionsClient";
 import { INTEGRATIONS } from "@/lib/integrations/registry";
 import { CONSULTANT_SEED } from "@/lib/consultants/registry";
+import { demoAt, demoDay } from "./dates";
 
 export const DEMO_USER = {
   id: "polaris-demo-student",
-  name: "Pro Student",
+  name: "Elite Student",
   email: "demo@polaris.education",
-  initials: "PS",
+  initials: "ES",
   grade: "late-hs",
   country: "Bangladesh",
   plan: "elite" as const,
@@ -23,7 +24,9 @@ export const DEMO_PATHS: PathSummary[] = [{
   id: "demo-cs",
   name: "Over the next 6–18 months, focus on CS",
   target: "Elite global Computer Science programs",
-  degree: "masters",
+  // The demo student is in HSC (late-hs) aiming for an undergraduate place;
+  // the Strategist reads this, so a postgraduate degree here skews its advice.
+  degree: "undergrad",
   horizon: "Active",
   probability: 0.41,
   color: "polaris",
@@ -99,9 +102,17 @@ export const DEMO_ROADMAP_DOC: RoadmapDoc = {
   updatedAt: stamp,
 };
 
-export const DEMO_DEADLINES: UiDeadline[] = [
-  { id: "ielts", date: "2026-07-25", title: "IELTS", kind: "hard", type: "exam", priority: "high", status: "pending", notes: "Official test date", checklist: [{ id: "mock", text: "Complete final mock", done: false }], reminderDays: [14, 7, 1], source: "user" },
-];
+/** Seeded deadlines, dated relative to today so the board never goes stale. */
+export function demoDeadlines(now: Date = new Date()): UiDeadline[] {
+  return [
+    { id: "sat-registration", date: demoDay(4, now), title: "SAT registration closes", kind: "hard", type: "test-registration", priority: "high", status: "pending", officialLink: "https://satsuite.collegeboard.org/sat/registration", notes: "Register for the next international SAT date before the regular deadline.", checklist: [{ id: "id", text: "Passport details ready", done: true }, { id: "pay", text: "Fee payment arranged", done: false }], reminderDays: [7, 2, 1], source: "user" },
+    { id: "ielts", date: demoDay(11, now), title: "IELTS Academic test day", kind: "hard", type: "test-exam", priority: "high", status: "pending", notes: "Official test date. Arrive 30 minutes early with the passport used to register.", checklist: [{ id: "mock", text: "Complete final timed mock", done: false }, { id: "speaking", text: "Two speaking rehearsals", done: false }], reminderDays: [14, 7, 1], source: "user" },
+    { id: "recommendation", date: demoDay(18, now), title: "Request teacher recommendations", kind: "soft", type: "recommendation", priority: "medium", status: "pending", notes: "Send each teacher a one-page brag sheet with the projects they saw.", checklist: [{ id: "brag", text: "Brag sheet drafted", done: true }, { id: "ask", text: "Ask in person, then email", done: false }], reminderDays: [7, 2], source: "user" },
+    { id: "essay", date: demoDay(26, now), title: "Personal statement: final draft", kind: "soft", type: "essay", priority: "high", status: "pending", notes: "Second full revision after counselor feedback.", checklist: [{ id: "outline", text: "Outline locked", done: true }, { id: "draft2", text: "Second draft", done: false }, { id: "review", text: "Counselor review", done: false }], reminderDays: [7, 3, 1], source: "user" },
+    { id: "scholarship", date: demoDay(45, now), title: "Need-based aid documents (CSS Profile)", kind: "hard", type: "scholarship", priority: "high", status: "pending", officialLink: "https://cssprofile.collegeboard.org/", notes: "Family income documents translated and verified.", checklist: [{ id: "income", text: "Income certificates", done: false }, { id: "bank", text: "Bank statements", done: false }], reminderDays: [14, 7, 1], source: "user" },
+    { id: "transcript", date: demoDay(-6, now), title: "Request official SSC transcript", kind: "soft", type: "document", priority: "medium", status: "done", notes: "Collected from the board office.", checklist: [{ id: "collect", text: "Collected", done: true }], reminderDays: [7], source: "user" },
+  ];
+}
 
 export const DEMO_CONNECTIONS: HubEntryDto[] = INTEGRATIONS.map((def) => ({
   def,
@@ -113,7 +124,9 @@ export const DEMO_CONNECTIONS: HubEntryDto[] = INTEGRATIONS.map((def) => ({
   lastSyncAt: null,
 }));
 
-export const DEMO_CONSULTANTS: ConsultantView[] = CONSULTANT_SEED.map((person) => ({
+/** Seeded consultants; open slots are always in the coming week. */
+export function demoConsultants(now: Date = new Date()): ConsultantView[] {
+  return CONSULTANT_SEED.map((person) => ({
   id: person.id,
   name: person.name,
   headline: person.headline,
@@ -131,23 +144,27 @@ export const DEMO_CONSULTANTS: ConsultantView[] = CONSULTANT_SEED.map((person) =
   studentsGuided: person.studentsGuided,
   avatarTone: person.avatarTone,
   rating: person.verification === "pending" ? null : { average: 4.9, count: 18 },
-  slots: person.verification === "pending" ? [] : ["2026-07-27T10:00:00.000Z", "2026-07-29T14:00:00.000Z"],
+  slots: person.verification === "pending" ? [] : [demoAt(2, 10, now), demoAt(4, 14, now)],
   freeSessionEligible: person.freeFirstSession,
-}));
+  }));
+}
 
-export const DEMO_CONSULTANT_MATCHES: ConsultantMatch[] = DEMO_CONSULTANTS.slice(0, 3).map((person, index) => ({
+export const DEMO_CONSULTANT_MATCHES: ConsultantMatch[] = CONSULTANT_SEED.slice(0, 3).map((person, index) => ({
   consultantId: person.id,
   score: 95 - index * 5,
   reasons: [index === 0 ? "A general strategy session maps your next two months" : "Matched to your roadmap and deadlines"],
 }));
 
-export const DEMO_BOOKINGS: BookingView[] = [{
+/** The seeded upcoming booking, three days out. */
+export function demoBookings(now: Date = new Date()): BookingView[] {
+  return [{
   id: "demo-booking", consultantId: "tanvir-germany", consultantName: "Tanvir Ahmed",
-  service: "university-selection", type: "video", slotIso: "2026-07-30T10:00:00.000Z",
+  service: "university-selection", type: "video", slotIso: demoAt(3, 10, now),
   sessionMinutes: 45, status: "confirmed", priceMinor: 0, currency: "BDT",
   freeSession: true, platformFeeMinor: 0, consultantPayoutMinor: 0,
   transactionId: null, refundNote: null,
-}];
+  }];
+}
 
 export const DEMO_TRANSACTIONS: TxDto[] = [{
   id: "demo-access", reference: "POLARIS-DEMO", method: "card", amount: 0,

@@ -55,15 +55,56 @@ export type GemmaTextRequest = {
   apiKey?: string | null;
 };
 
-/** One audited non-streaming entry point used by roadmap and memory jobs. */
+/** Overload and rate errors that usually clear within a second or two. */
+function isTransientGemmaError(error: unknown): boolean {
+  const status = (error as { status?: number } | null)?.status;
+  if (status === 429 || status === 500 || status === 503) return true;
+  const message = error instanceof Error ? error.message : String(error);
+  return /UNAVAILABLE|high demand|RESOURCE_EXHAUSTED|overloaded/i.test(message);
+}
+
+function pause(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) return reject(signal.reason);
+    const timer = setTimeout(resolve, ms);
+    signal?.addEventListener("abort", () => { clearTimeout(timer); reject(signal.reason); }, { once: true });
+  });
+}
+
+/**
+ * One audited non-streaming entry point used by roadmap and memory jobs.
+ *
+ * The hosted Gemma endpoint often answers an instant 503 ("high demand") that
+ * clears a moment later. Up to two retries with a short pause, the last on the
+ * other Gemma 4 model, turn most of those into real answers. Retries stop as
+ * soon as the caller's abort signal fires, so its own time limit still holds.
+ */
 export async function generateGemmaText(
   request: GemmaTextRequest,
+): Promise<string | null> {
+  const primary = getGemmaModelId();
+  const alternate = GEMMA_MODEL_IDS.find((id) => id !== primary) ?? primary;
+  const plan: GemmaModelId[] = [primary, primary, alternate];
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await generateGemmaTextOnce(request, plan[attempt]);
+    } catch (error) {
+      const last = attempt >= plan.length - 1;
+      if (last || !isTransientGemmaError(error) || request.abortSignal?.aborted) throw error;
+      await pause(700 * (attempt + 1), request.abortSignal);
+    }
+  }
+}
+
+async function generateGemmaTextOnce(
+  request: GemmaTextRequest,
+  model: GemmaModelId,
 ): Promise<string | null> {
   const client = gemmaClient(request.apiKey);
   if (!client) return null;
 
   const response = await client.models.generateContent({
-    model: getGemmaModelId(),
+    model,
     contents: request.contents,
     config: {
       systemInstruction: request.system,
@@ -228,6 +269,11 @@ export async function generateRoadmap(
     "Months 12-18: one scholarship and application-submission milestone.",
   ];
 
+  // One deadline for the whole staged generation. A stalled provider otherwise
+  // held this request open indefinitely; past the deadline every pending call
+  // aborts and the caller fills the plan deterministically.
+  const deadline = AbortSignal.timeout(45_000);
+
   try {
     // Use the complete retrieved context once for diagnosis. Repeating it in
     // every stage would exceed Gemma's free-tier input-token budget.
@@ -240,6 +286,7 @@ export async function generateRoadmap(
       temperature: 0.3,
       maxOutputTokens: 260,
       thinkingLevel: "minimal",
+      abortSignal: deadline,
     });
     if (!diagnosisText) return null;
     const diagnosis = diagnosisText.replace(/^\s*#+\s*/, "").trim();
@@ -259,6 +306,7 @@ export async function generateRoadmap(
         temperature: 0.4,
         maxOutputTokens: 550,
         thinkingLevel: "minimal",
+        abortSignal: deadline,
       })),
     );
     const milestones: RoadmapMilestone[] = [];
@@ -283,6 +331,7 @@ export async function generateRoadmap(
           temperature: 0.25,
           maxOutputTokens: 700,
           thinkingLevel: "minimal",
+          abortSignal: deadline,
         })),
       );
       for (const result of retried) {

@@ -55,7 +55,7 @@ export type XpDto = {
 
 const DOW = ["M", "T", "W", "T", "F", "S", "S"];
 
-export function XpPanel({ initial }: { initial: XpDto }) {
+export function XpPanel({ initial, demo = false }: { initial: XpDto; demo?: boolean }) {
   const [data, setData] = useState<XpDto>(initial);
   const [goal, setGoal] = useState(initial.weeklyGoal);
   const [saving, setSaving] = useState(false);
@@ -67,6 +67,15 @@ export function XpPanel({ initial }: { initial: XpDto }) {
     setGoal(next);
     if (timer.current) window.clearTimeout(timer.current);
     timer.current = window.setTimeout(async () => {
+      if (demo) {
+        // The demo has no account to save to; the goal applies to this view.
+        setData((prev) => ({
+          ...prev,
+          weeklyGoal: next,
+          weekPercent: Math.min(100, Math.round((prev.week / Math.max(1, next)) * 100)),
+        }));
+        return;
+      }
       setSaving(true);
       setError("");
       try {
@@ -89,7 +98,7 @@ export function XpPanel({ initial }: { initial: XpDto }) {
         setSaving(false);
       }
     }, 450);
-  }, []);
+  }, [demo]);
 
   useEffect(() => () => { if (timer.current) window.clearTimeout(timer.current); }, []);
 
