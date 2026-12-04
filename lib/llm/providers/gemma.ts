@@ -11,6 +11,7 @@ import {
   patienceSignal,
 } from "../gemma";
 import { recordAnsweringModel } from "../model-trace";
+import { groqConfig, groqStream } from "../groq";
 import type {
   LLMProvider,
   LLMStreamChunk,
@@ -75,24 +76,45 @@ export const gemmaProvider: LLMProvider = {
     // silent, switch to the free backup - possible only before any text has
     // reached the student, so a reply is never stitched from two models.
     const backup = getBackupModelId();
-    const models = backup ? [getGemmaModelId(), backup] : [getGemmaModelId()];
+    const groq = groqConfig();
+    const models = [
+      { provider: "google" as const, model: getGemmaModelId() },
+      ...(backup ? [{ provider: "google" as const, model: backup }] : []),
+      ...(groq ? [{ provider: "groq" as const, model: groq.model }] : []),
+    ];
     for (let index = 0; index < models.length; index++) {
       const isLast = index === models.length - 1;
+      const step = models[index];
       const timer = isLast ? null : patienceSignal(req.abortSignal, PRIMARY_FIRST_TOKEN_MS);
+      const signal = timer?.signal ?? req.abortSignal;
       let started = false;
       let tokensIn = 0;
       let tokensOut = 0;
       try {
-        const stream = await open(models[index], timer?.signal ?? req.abortSignal);
-        for await (const piece of stream) {
-          if (req.abortSignal?.aborted) return;
-          const text = piece.text;
-          if (text) {
-            if (!started) { started = true; timer?.settle(); recordAnsweringModel(models[index]); }
-            yield { kind: "text", delta: text };
+        if (step.provider === "groq") {
+          for await (const delta of groqStream({
+            system: req.system,
+            messages: req.messages.map((m) => ({ role: m.role === "assistant" ? "assistant" as const : "user" as const, content: m.content })),
+            temperature: req.temperature ?? 0.55,
+            maxOutputTokens: req.maxOutputTokens ?? 1800,
+            abortSignal: signal,
+          })) {
+            if (req.abortSignal?.aborted) return;
+            if (!started) { started = true; timer?.settle(); recordAnsweringModel(step.model); }
+            yield { kind: "text", delta };
           }
-          tokensIn = piece.usageMetadata?.promptTokenCount ?? tokensIn;
-          tokensOut = piece.usageMetadata?.candidatesTokenCount ?? tokensOut;
+        } else {
+          const stream = await open(step.model, signal);
+          for await (const piece of stream) {
+            if (req.abortSignal?.aborted) return;
+            const text = piece.text;
+            if (text) {
+              if (!started) { started = true; timer?.settle(); recordAnsweringModel(step.model); }
+              yield { kind: "text", delta: text };
+            }
+            tokensIn = piece.usageMetadata?.promptTokenCount ?? tokensIn;
+            tokensOut = piece.usageMetadata?.candidatesTokenCount ?? tokensOut;
+          }
         }
         if (started || isLast) {
           yield { kind: "done", tokensIn, tokensOut };
@@ -100,7 +122,7 @@ export const gemmaProvider: LLMProvider = {
         }
       } catch (error) {
         if (started || isLast || req.abortSignal?.aborted) throw error;
-        console.warn(`[polaris-ai] ${models[index]} unavailable, switching to ${models[index + 1]}:`, error instanceof Error ? error.message.slice(0, 160) : String(error));
+        console.warn(`[polaris-ai] ${step.model} unavailable, switching to ${models[index + 1].model}:`, error instanceof Error ? error.message.slice(0, 160) : String(error));
       } finally {
         timer?.settle();
       }

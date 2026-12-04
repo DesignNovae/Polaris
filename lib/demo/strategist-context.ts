@@ -31,6 +31,7 @@ export function demoStudentBrief(now: Date = new Date()): string {
     `Self-identified weak areas: ${config.weakAreas}.`,
     `Profile vs. recent admits: 3 sustained extracurriculars (admits ~7); 1 research or shipped project (admits ~6).`,
     `Illustrative planning indicator for MIT: 41%. This is not an admission probability.`,
+    `Test facts: the SAT is the digital SAT (Bluebook app) with two sections, Reading and Writing and Math, each in two adaptive modules; a calculator is allowed on all of Math, and there is no essay. IELTS Academic has Listening, Reading, Writing and Speaking, banded 0-9.`,
     `Current roadmap missions: ${missions.join("; ")}.`,
     `Upcoming deadlines: ${upcoming.join("; ")}.`,
   ].join("\n");

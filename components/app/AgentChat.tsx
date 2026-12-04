@@ -12,8 +12,8 @@ import { gemmaHeaders, getBrowserKnowledgeNotes } from "@/lib/gemma/browser-key"
 import { usePathname } from "next/navigation";
 import { Avatar, Tag } from "./ui";
 import { QuotaModal, readErrorMessage, resetHintFrom, type QuotaState } from "./QuotaModal";
-import { MarkdownMessage, type CitationSource } from "./MarkdownMessage";
-import { CompactModelPicker, type CmpRouteMode } from "./CompactModelPicker";
+import { ChatComposer, ChatTurn, PolarisGlyph, SpeedPicker, ThinkingRow } from "./strategist/chat-ui";
+import type { CmpRouteMode } from "./CompactModelPicker";
 import type { StrategistChunk } from "@/lib/strategist/schemas";
 import type { StrategistMessage, StrategistSource } from "@/types/app";
 import {
@@ -713,60 +713,28 @@ export function AgentChat({ studentInitials, pathLabel, contextChips = [], demo 
         }}
       />
 
-      {/* Mode + model controls */}
-      <div className="px-3 py-2 border-b border-white/10 flex flex-col gap-1.5 bg-white/[0.02]">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {MODES.map((m) => (
-            <button
-              key={m.id}
-              onClick={() => setMode(m.id)}
-              className={cn(
-                "text-[11px] font-medium px-2.5 py-1 rounded-full ring-1 ring-inset transition-colors whitespace-nowrap",
-                mode === m.id
-                  ? "bg-polaris-500/25 text-polaris-100 ring-polaris-400/50 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.04)]"
-                  : "bg-white/[0.05] text-paper/70 ring-white/15 hover:text-paper hover:bg-white/[0.10]",
-              )}
-            >
-              {m.label}
-            </button>
-          ))}
-        </div>
-        <CompactModelPicker
-          theme="dark"
-          model={model}
-          setModel={setModel}
-          availableModels={availableModels}
-          providers={providers}
-          allowPaid={allowPaid}
-          setAllowPaid={setAllowPaid}
-          offline={offline}
-          setOffline={setOffline}
-          onRefresh={refreshProviders}
-          modeChip={mode[0].toUpperCase() + mode.slice(1)}
-          routeMode={routeMode}
-          setRouteMode={setRouteMode}
-        />
-      </div>
-
       {/* ─── Mission control: sync status + focus + insight ─── */}
       {roadmapState.doc ? (
-        <div className="px-3 py-2 border-b border-white/[0.06] space-y-1.5 bg-white/[0.015]">
-          {/* Sync status */}
-          <SyncStatusRow lastSyncAt={roadmapState.lastSyncAt} eventCount={roadmapState.events.length} />
-
-          <details className="group rounded-xl bg-white/[0.025] ring-1 ring-inset ring-white/[0.08]">
+        <div className="px-3 pb-2">
+          <details className="group rounded-2xl bg-white/[0.04] ring-1 ring-inset ring-white/[0.08]">
             <summary className="flex cursor-pointer list-none items-center gap-2 px-3 py-2 text-[11px] text-paper/75 marker:hidden">
-              <span className="inline-flex h-5 w-5 items-center justify-center rounded-md bg-polaris-400/15 text-polaris-200">✦</span>
+              <span className="relative flex h-2 w-2 shrink-0" aria-hidden>
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-aurora-400 opacity-50" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-aurora-400" />
+              </span>
               <span className="min-w-0 flex-1 truncate">
                 <span className="font-semibold text-paper">{focusNode?.title ?? "Roadmap context"}</span>
                 {focusNode ? ` · ${focusNode.progress}%` : ""}
               </span>
-              <span className="text-[9px] uppercase tracking-wider text-paper/45">Details</span>
+              <span className="text-[10.5px] text-paper/45">Roadmap</span>
               <svg className="transition-transform group-open:rotate-180" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
                 <path d="M6 9l6 6 6-6" />
               </svg>
             </summary>
             <div className="space-y-1.5 border-t border-white/[0.06] p-1.5">
+              <div className="px-1.5 pt-0.5">
+                <SyncStatusRow lastSyncAt={roadmapState.lastSyncAt} eventCount={roadmapState.events.length} />
+              </div>
               {focusNode && (
                 <FocusCard
                   node={focusNode}
@@ -815,34 +783,45 @@ export function AgentChat({ studentInitials, pathLabel, contextChips = [], demo 
         </div>
       )}
 
-      <div ref={scroller} className="polaris-scrollbar flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 py-4 space-y-4">
-        {messages.length === 0 && <EmptyState onPick={send}/>}
-        {messages.map(m => <Bubble key={m.id} m={m} initials={studentInitials}/>)}
-        {thinking && streaming && <ThinkingIndicator label={thinking} />}
-        {routeInfo && !streaming && (
-          <div className="text-[10px] font-mono text-paper/45 px-1" title={routeInfo.reason}>
-            Routed → {routeInfo.provider} · {routeInfo.model}
+      <div ref={scroller} className="polaris-scrollbar flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 py-4">
+        {messages.length === 0 ? (
+          <EmptyState prompts={quickPrompts} onPick={send} disabled={streaming} />
+        ) : (
+          <div className="space-y-6">
+            {messages.map((m, i) => (
+              <ChatTurn
+                key={m.id}
+                role={m.role === "user" ? "user" : "agent"}
+                text={m.text ?? ""}
+                sources={(m.sources ?? []).map((s) => ({ label: s.label, uri: s.uri, kind: s.kind }))}
+                tone="rail"
+                streaming={streaming && i === messages.length - 1}
+              />
+            ))}
+            {thinking && streaming && <ThinkingRow label={thinking} tone="rail" />}
           </div>
         )}
       </div>
 
-      {/* Roadmap-aware quick prompts - change with selection, scores, level */}
-      <div className="px-4 py-2 border-t border-white/[0.06] flex flex-wrap gap-1.5">
-        {quickPrompts.map(q => (
-          <button key={q} onClick={() => send(q)} disabled={streaming}
-            className="text-[11px] px-2 py-1 rounded-full bg-white/[0.06] ring-1 ring-inset ring-white/[0.10] text-paper/75 hover:text-paper hover:bg-white/[0.10] transition-colors disabled:opacity-50 max-w-full truncate">
-            {q}
-          </button>
-        ))}
+      <div className="px-3 pb-3 pt-1">
+        <ChatComposer
+          tone="rail"
+          value={draft}
+          onChange={setDraft}
+          onSend={() => send()}
+          onStop={stop}
+          streaming={streaming}
+          placeholder="Ask about your path"
+          modes={MODES}
+          mode={mode}
+          setMode={setMode}
+          defaultMode="general"
+          settings={
+            <SpeedPicker tone="rail" value={routeMode} onChange={setRouteMode} />
+          }
+          footnote="Grounded in your profile, roadmap and cited sources."
+        />
       </div>
-
-      <Composer
-        value={draft}
-        onChange={setDraft}
-        onSend={() => send()}
-        onStop={stop}
-        streaming={streaming}
-      />
       {quota && <QuotaModal quota={quota} onClose={() => setQuota(null)} />}
     </aside>
     </>
@@ -943,182 +922,44 @@ function FocusCard({
 
 function Header({ pathLabel, onClose }: { pathLabel: string; onClose: () => void }) {
   return (
-    <div className="relative px-3 py-2.5 border-b border-white/10 flex items-center gap-2.5 bg-gradient-to-b from-white/[0.05] to-transparent">
-      {/* Top gradient accent so the rail always has a visible top edge */}
-      <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-polaris-500 via-nova-400 to-aurora-400 opacity-80" />
-      <Avatar initials="P" tone="polaris" size={30} />
+    <div className="flex items-center gap-2.5 px-3 pb-2 pt-3">
+      <PolarisGlyph size={30} tone="rail" />
       <div className="min-w-0 flex-1">
-        <div className="text-[13px] font-semibold text-paper leading-none">Strategist</div>
-        <div className="text-[10.5px] text-paper/60 mt-1 font-mono truncate">grounded · {pathLabel} · live</div>
+        <div className="font-serif text-[15px] font-bold leading-none tracking-[-0.01em] text-paper">Strategist</div>
+        <div className="mt-1 truncate text-[11.5px] text-paper/50">{pathLabel}</div>
       </div>
-      <span className="hidden sm:inline-flex items-center gap-1 text-[10px] font-mono text-paper/55 px-1.5 py-0.5 rounded-full bg-aurora-400/15 ring-1 ring-aurora-400/30">
-        <span className="h-1.5 w-1.5 rounded-full bg-aurora-400 animate-pulse" /> online
-      </span>
-      <button onClick={onClose} aria-label="Close" className="text-paper/65 hover:text-paper p-1.5 rounded-md hover:bg-white/10 transition-colors">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 6l12 12 M18 6L6 18"/></svg>
+      <button onClick={onClose} aria-label="Close" className="inline-flex h-8 w-8 items-center justify-center rounded-full text-paper/60 transition-colors hover:bg-white/10 hover:text-paper">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><path d="M6 6l12 12 M18 6L6 18"/></svg>
       </button>
     </div>
   );
 }
 
-function EmptyState({ onPick }: { onPick: (q: string) => void }) {
-  const seeds = [
-    "What's the single highest-leverage thing this week?",
-    "Why am I at 41% for MIT?",
-    "What am I missing compared to admits?",
-  ];
+function EmptyState({ prompts, onPick, disabled }: { prompts: string[]; onPick: (q: string) => void; disabled: boolean }) {
   return (
-    <div className="flex flex-col items-stretch gap-3">
-      <div className="rounded-2xl p-4 bg-gradient-to-br from-polaris-500/15 via-nova-500/10 to-aurora-500/10 ring-1 ring-inset ring-white/10">
-        <div className="flex items-center gap-2 mb-2">
-          <span className="h-7 w-7 rounded-lg bg-gradient-to-br from-polaris-500 to-nova-500 inline-flex items-center justify-center text-white text-[11px]">✦</span>
-          <div className="font-serif text-[14px] font-bold text-paper leading-none">Hi, I&apos;m your Strategist</div>
-        </div>
-        <p className="text-[12px] text-paper/70 leading-relaxed">
-          I&apos;m grounded in your profile, memory, and the live web. Ask anything about your roadmap, deadlines, or universities.
+    <div className="flex min-h-full flex-col justify-end gap-4 pb-2">
+      <div>
+        <div className="font-serif text-[19px] font-bold leading-snug tracking-[-0.015em] text-paper">How can I help with your plan?</div>
+        <p className="mt-1.5 text-[13px] leading-relaxed text-paper/60">
+          I read your profile, roadmap and deadlines, and I cite what I use.
         </p>
       </div>
-      <div className="text-[10.5px] uppercase tracking-[0.18em] text-paper/45 font-medium px-1">Try one of these</div>
-      <ul className="space-y-1.5">
-        {seeds.map((s) => (
-          <li key={s}>
-            <button
-              onClick={() => onPick(s)}
-              className="w-full text-left text-[12.5px] text-paper/80 hover:text-paper px-3 py-2 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] ring-1 ring-inset ring-white/[0.06] hover:ring-polaris-400/40 transition-all"
-            >
-              <span className="text-polaris-300 mr-1.5">→</span>{s}
-            </button>
-          </li>
+      <div className="grid gap-1.5">
+        {prompts.slice(0, 4).map((q) => (
+          <button
+            key={q}
+            onClick={() => onPick(q)}
+            disabled={disabled}
+            className="group flex items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-left text-[13px] text-paper/80 ring-1 ring-inset ring-white/[0.1] transition-colors hover:bg-white/[0.06] hover:text-paper disabled:opacity-50"
+          >
+            <span className="min-w-0">{q}</span>
+            <svg className="shrink-0 text-paper/40 transition-transform duration-200 group-hover:translate-x-0.5" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+          </button>
         ))}
-      </ul>
-    </div>
-  );
-}
-
-function ThinkingIndicator({ label }: { label: string }) {
-  return (
-    <div className="flex gap-2 items-start text-paper/65">
-      <Avatar initials="P" tone="polaris" size={22}/>
-      <div className="bg-white/[0.04] ring-1 ring-inset ring-white/[0.08] rounded-2xl rounded-tl-sm px-3 py-2 text-[12px] inline-flex items-center gap-2">
-        <span className="relative flex h-1.5 w-1.5">
-          <span className="absolute inline-flex h-full w-full rounded-full bg-polaris-400 opacity-75 animate-ping"/>
-          <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-polaris-300"/>
-        </span>
-        <span>{label}</span>
       </div>
     </div>
   );
 }
-
-function Bubble({ m, initials }: { m: StrategistMessage; initials: string }) {
-  if (m.role === "user") {
-    return (
-      <div className="flex justify-end gap-2">
-        <div className="max-w-[80%] bg-polaris-500 text-white rounded-2xl rounded-tr-sm px-3 py-2 text-[13px] leading-relaxed">{m.text}</div>
-        <Avatar initials={initials} tone="polaris" size={22}/>
-      </div>
-    );
-  }
-  const citationSources: CitationSource[] = (m.sources ?? []).map((s) => ({
-    label: s.label,
-    uri: s.uri,
-    kind: (s.kind as CitationSource["kind"]),
-  }));
-
-  return (
-    <div className="flex gap-2 items-start animate-fadeUp">
-      <Avatar initials="P" tone="polaris" size={22}/>
-      <div className="max-w-[88%] space-y-2 min-w-0 flex-1">
-        {m.text && (
-          <div className="bg-white/[0.06] ring-1 ring-inset ring-white/[0.10] rounded-2xl rounded-tl-sm px-3 py-2.5">
-            <MarkdownMessage text={m.text} sources={citationSources} theme="dark" className="text-[13px]" />
-          </div>
-        )}
-        {m.sources && m.sources.length > 0 && (
-          <div className="pl-1">
-            <div className="text-[9.5px] uppercase tracking-[0.18em] text-paper/40 font-medium mb-1">Sources</div>
-            <div className="flex flex-wrap gap-1.5">
-              {m.sources.map((s, i) => {
-                const isWeb = s.kind === "web";
-                const chipCls = cn(
-                  "text-[10.5px] inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md ring-1 ring-inset transition-colors max-w-[220px]",
-                  isWeb
-                    ? "text-polaris-200 bg-polaris-500/10 ring-polaris-400/30 hover:bg-polaris-500/20 hover:text-polaris-100"
-                    : s.kind === "roadmap"
-                      ? "text-nova-200 bg-nova-500/10 ring-nova-400/30"
-                      : "text-paper/65 bg-white/[0.06] ring-white/[0.10]",
-                );
-                const content = (
-                  <>
-                    <span className="font-mono text-[9.5px] font-semibold opacity-70">{i + 1}</span>
-                    <WebIcon />
-                    <span className="truncate">{s.label}</span>
-                  </>
-                );
-                if (isWeb && /^https?:/.test(s.uri)) {
-                  return (
-                    <a key={i} href={s.uri} target="_blank" rel="noopener noreferrer" className={chipCls} title={s.uri}>
-                      {content}
-                    </a>
-                  );
-                }
-                return (
-                  <span key={i} className={chipCls} title={s.uri}>
-                    {content}
-                  </span>
-                );
-              })}
-            </div>
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
-
-function Composer({ value, onChange, onSend, onStop, streaming }: {
-  value: string; onChange: (v: string) => void; onSend: () => void; onStop: () => void; streaming: boolean;
-}) {
-  return (
-    <div className="p-3 border-t border-white/[0.06]">
-      <div className="bg-white/[0.06] ring-1 ring-inset ring-white/[0.10] rounded-xl px-2.5 py-2 flex items-end gap-2 focus-within:ring-polaris-400 transition-colors">
-        <textarea
-          value={value}
-          onChange={e => onChange(e.target.value)}
-          onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); onSend(); } }}
-          rows={1}
-          placeholder="Ask anything about your path…"
-          className="flex-1 bg-transparent text-[13px] placeholder-paper/40 text-paper outline-none resize-none min-w-0 py-1"
-        />
-        {streaming
-          ? <button onClick={onStop} className="text-[12px] font-medium text-paper/65 hover:text-paper px-2 py-1 transition-colors">Stop</button>
-          : <button onClick={onSend} disabled={!value.trim()} aria-label="Send"
-              className={cn("h-7 w-7 rounded-md bg-paper text-ink inline-flex items-center justify-center hover:bg-paper-soft transition-colors",
-                !value.trim() && "opacity-50")}>
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M22 2L11 13 M22 2l-7 20-4-9-9-4 20-7z"/>
-              </svg>
-            </button>}
-      </div>
-      <div className="mt-1.5 px-1 text-[10.5px] text-paper/45 flex items-center gap-2">
-        <span>Grounded in your profile, memory & the live web.</span>
-        <span className="ml-auto">⌘ ↩ to send</span>
-      </div>
-    </div>
-  );
-}
-
-function WebIcon() {
-  return (
-    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <circle cx="12" cy="12" r="10"/>
-      <path d="M2 12h20"/>
-      <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10A15.3 15.3 0 0 1 12 2z"/>
-    </svg>
-  );
-}
-
-// ─── helpers ────────────────────────────────────────────────────────────────
 
 function loadCachedThread(): StrategistMessage[] {
   if (typeof window === "undefined") return [];

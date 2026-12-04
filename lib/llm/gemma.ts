@@ -1,5 +1,6 @@
 import { createPartFromBase64, GoogleGenAI, ThinkingLevel } from "@google/genai";
 import { answeredModelId, recordAnsweringModel } from "./model-trace";
+import { groqComplete, groqConfig } from "./groq";
 
 /**
  * Model boundary.
@@ -131,26 +132,50 @@ export async function generateGemmaText(
 ): Promise<string | null> {
   const primary = getGemmaModelId();
   const backup = getBackupModelId();
-  const plan: Array<{ model: string; patience?: number }> = backup
-    ? [{ model: primary, patience: PRIMARY_PATIENCE_MS }, { model: backup }, { model: backup }]
-    : [{ model: primary }, { model: primary }];
+  const groq = groqConfig();
+  type Step = { provider: "google" | "groq"; model: string; patience?: number };
+  const plan: Step[] = [{ provider: "google", model: primary, patience: backup || groq ? PRIMARY_PATIENCE_MS : undefined }];
+  if (backup) plan.push({ provider: "google", model: backup, patience: groq ? PRIMARY_PATIENCE_MS : undefined });
+  if (groq) plan.push({ provider: "groq", model: groq.model });
+  else plan.push({ provider: "google", model: backup ?? primary });
   for (let attempt = 0; ; attempt++) {
     const step = plan[attempt];
     const timer = step.patience ? patienceSignal(request.abortSignal, step.patience) : null;
     try {
-      const text = await generateGemmaTextOnce({ ...request, abortSignal: timer?.signal ?? request.abortSignal }, step.model);
+      const signal = timer?.signal ?? request.abortSignal;
+      const text = step.provider === "groq"
+        ? (await groqComplete({
+            system: request.responseJsonSchema
+              ? `${request.system}\n\nReturn only a JSON object that matches this JSON schema:\n${JSON.stringify(request.responseJsonSchema)}`
+              : request.system,
+            messages: [{ role: "user", content: request.contents }],
+            temperature: request.temperature,
+            maxOutputTokens: request.maxOutputTokens,
+            json: !!request.responseJsonSchema,
+            abortSignal: signal,
+          }))?.text ?? null
+        : await generateGemmaTextOnce({ ...request, abortSignal: signal }, step.model);
       if (text) {
         recordAnsweringModel(step.model);
         request.onModel?.(step.model);
       }
       return text;
     } catch (error) {
-      const last = attempt >= plan.length - 1;
       const callerGaveUp = request.abortSignal?.aborted === true;
-      const primaryTooSlow = !!timer && timer.signal.aborted && !callerGaveUp;
-      if (last || callerGaveUp || !(primaryTooSlow || isTransientGemmaError(error))) throw error;
-      // The backup is tried at once; a second backup attempt waits a moment.
-      if (attempt > 0) await pause(700, request.abortSignal);
+      if (callerGaveUp) throw error;
+      const primaryTooSlow = !!timer && timer.signal.aborted;
+      if (primaryTooSlow || isTransientGemmaError(error)) {
+        // Overloaded or slow: the next step, same provider or not.
+        if (attempt >= plan.length - 1) throw error;
+        // The backup is tried at once; a second backup attempt waits a moment.
+        if (attempt > 0) await pause(700, request.abortSignal);
+      } else {
+        // Any other failure (an invalid or revoked key, a bad request) will
+        // repeat on the same provider, so skip straight to a different one.
+        const other = plan.findIndex((s, i) => i > attempt && s.provider !== step.provider);
+        if (other === -1) throw error;
+        attempt = other - 1;
+      }
     } finally {
       timer?.settle();
     }

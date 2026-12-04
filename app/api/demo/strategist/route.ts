@@ -25,6 +25,12 @@ type DemoStrategistBody = {
   knowledgeNotes?: unknown;
 };
 
+/** A greeting or thanks, with nothing to research. */
+function isSmallTalk(message: string): boolean {
+  return /^\s*(hi+|hello+|hey+|hiya|yo|salam|assalamu ?alaikum|good (morning|afternoon|evening)|thanks?( you)?|thank you|ok(ay)?|cool|great)[\s!.,?]*$/i.test(message)
+    || /^\s*(হ্যালো|হাই|সালাম|ধন্যবাদ)[\s!.,?]*$/.test(message);
+}
+
 function fallbackReply(message: string, section: string, lang: Lang): string {
   const lower = message.toLowerCase();
   if (lang === "bn") {
@@ -48,6 +54,18 @@ function fallbackReply(message: string, section: string, lang: Lang): string {
   };
   const ielts = daysTo(/IELTS/);
   const satRegistration = daysTo(/SAT registration/);
+  if (isSmallTalk(message)) {
+    if (/thank/i.test(message)) return "Glad it helped. When you're ready, tell me what you finished and I'll set the next step.";
+    return [
+      "Hi! I'm your Strategist. I can see your profile, roadmap and deadlines, so we can start wherever you like:",
+      "",
+      `- **This week's plan** around your ${satRegistration !== null ? `SAT registration (closes in ${satRegistration} days)` : "SAT registration"} and ${ielts !== null ? `IELTS in ${ielts} days` : "your IELTS date"}`,
+      "- **Closing the SAT gap** from 1320 to 1500",
+      "- **Strengthening your activities** and your flagship project",
+      "",
+      "What would you like to work on?",
+    ].join("\n");
+  }
   if (/\b(week|next|today|priorit|start)/.test(lower)) {
     return [
       `With 14 hours this week, protect the two dates closest to you${satRegistration !== null ? `: SAT registration closes in ${satRegistration} days` : ""}${ielts !== null ? ` and your IELTS is in ${ielts} days` : ""}.`,
@@ -65,6 +83,20 @@ function fallbackReply(message: string, section: string, lang: Lang): string {
   if (/\b(ielts|english|band|writing)\b/.test(lower)) {
     return `Your IELTS is 6.5${ielts !== null ? ` and the test is in ${ielts} days` : ""}. In that window the fastest band gain is Writing: two timed Task 2 essays a week against the official band descriptors, plus one full Listening paper. Book a speaking rehearsal with a teacher before test day.`;
   }
+  if (/(eca|extracurricular|extra-curricular|activit|leadership|club|volunteer|olympiad|competition)/.test(lower)) {
+    return [
+      "Depth will move your profile more than adding activities. You have 3 sustained activities against roughly 7 for recent admits, and 1 shipped project against about 6, so make each one show measurable impact:",
+      "",
+      "- **Turn your flagship project into evidence:** real users, one number it changed, and a public link.",
+      "- **Take one leadership step with an outcome:** run something with a beneficiary you can count, such as a coding workshop for 30 juniors.",
+      "- **Add one external validation:** a national or international competition that suits your CS track.",
+      "",
+      "Keep about 3 of your 14 weekly hours for this until your SAT and IELTS dates pass, then raise it.",
+    ].join("\n");
+  }
+  if (/(essay|personal statement|\bsop\b|statement of purpose|common app)/.test(lower)) {
+    return "Start the personal statement from one specific moment that shows how you think, not a list of achievements. Draft 650 words, then cut anything a reader could guess from your activity list. Your final draft is due in about 26 days on your deadline board, so aim for a full first draft this week and one revision with a teacher next week.";
+  }
   if (/\b(research|project|portfolio)\b/.test(lower)) {
     return "You have 1 research or shipped project; recent admits show around 6. Make your current flagship count before starting another: give it a defined problem, real users, and one measured outcome. Then write a one-page summary a recommender can check.";
   }
@@ -74,7 +106,8 @@ function fallbackReply(message: string, section: string, lang: Lang): string {
   if (/\b(mit|41|probab|chance)/.test(lower)) {
     return "The 41% is an illustrative planning indicator, not an admission probability. It is held back mainly by testing (SAT 1320, about the 84th percentile vs ~95th for admits) and evidence depth (3 sustained activities vs ~7, 1 shipped project vs ~6). Closing the SAT gap and finishing one flagship project move it most.";
   }
-  return `For ${section}: your largest gaps are the SAT (1320 vs a 1500 target) and evidence depth (1 shipped project vs ~6 for admits). Turn your question into one action this week, give it a date, and keep the proof - a score, a link, or a confirmed meeting.`;
+  void section;
+  return "I can't reach the AI model right now, so here is where your plan stands: your largest gaps are the SAT (1320 against a 1500 target) and evidence depth (1 shipped project against about 6 for admits). Ask me about either, or about this week's plan, and I'll get specific. You can also try your question again in a minute.";
 }
 
 export const POST = withErrorHandling(async (req) => {
@@ -105,16 +138,21 @@ export const POST = withErrorHandling(async (req) => {
     return fail(400, language === "bn" ? "বার্তাটি ২ থেকে ১২০০ অক্ষরের মধ্যে হতে হবে।" : "Message must be between 2 and 1200 characters.");
   }
 
-  const hits = await searchDocs(`${section} ${message} undergraduate Bangladesh`, null, 4);
+  // Greetings get a reply, not a literature search: citing scholarship
+  // documents under "Hello!" looked broken.
+  const smallTalk = isSmallTalk(message);
+  const hits = smallTalk ? [] : await searchDocs(`${section} ${message} undergraduate Bangladesh`, null, 4);
   const evidence = hits.map((hit, index) => `[${index + 1}] ${hit.title}: ${hit.text.slice(0, 650)}`).join("\n\n");
   let text: string | null = null;
   const overrideKey = req.headers.get("x-polaris-gemma-key");
 
-  if (hasGemmaKey(overrideKey)) {
+  // A greeting gets the short, instant reply below; models answered "Hello!"
+  // with a full weekly plan however the prompt asked them not to.
+  if (hasGemmaKey(overrideKey) && !smallTalk) {
     // A provider outage or a stalled stream falls through to the grounded
     // fallback reply below; it must never surface as a 500 in the chat.
     text = await generateGemmaText({
-      system: `You are Polaris, the academic strategist for the specific student described in STUDENT PROFILE. ${generationLanguageInstruction(language)} Answer the question in your first sentence, then explain. Tailor every recommendation to this student's numbers, grade, budget, deadlines and roadmap, and cite those numbers when they matter. Never ask for information the profile already gives; if something is genuinely missing, state a reasonable assumption and continue. The student is applying for an undergraduate place, so recommend only undergraduate-level programs and scholarships (not master's awards such as Chevening or Commonwealth) unless asked. Ground factual claims in the supplied evidence and say when something must be checked on an official page. Keep it under 230 words. Use clean Markdown with 2-4 short paragraphs or bullets. Use tables only when they make a comparison clearer. Use a formula only when the student asks about mathematics itself, never to restate scores or percentages; then write valid LaTeX inside \\(...\\) or \\[...\\] and explain it in plain language. Be specific, budget-aware, and measurable. Never promise admission.`,
+      system: `You are Polaris, the academic strategist for the specific student described in STUDENT PROFILE. ${generationLanguageInstruction(language)} Answer the question in your first sentence, then explain. If the message is only a greeting, thanks or small talk, reply warmly in at most two sentences and offer two or three specific things you can help with; do not give a plan. Never mention internal labels such as the workspace, section or page name. Tailor every recommendation to this student's numbers, grade, budget, deadlines and roadmap, and cite those numbers when they matter. Never ask for information the profile already gives; if something is genuinely missing, state a reasonable assumption and continue. The student is applying for an undergraduate place, so recommend only undergraduate-level programs and scholarships (not master's awards such as Chevening or Commonwealth) unless asked. Ground factual claims in the supplied evidence and say when something must be checked on an official page. Keep it under 230 words. Use clean Markdown with 2-4 short paragraphs or bullets. Use tables only when they make a comparison clearer. Use a formula only when the student asks about mathematics itself, never to restate scores or percentages; then write valid LaTeX inside \\(...\\) or \\[...\\] and explain it in plain language. Be specific, budget-aware, and measurable. Never promise admission.`,
       contents: `STUDENT PROFILE\n${demoStudentBrief()}\n\nCURRENT WORKSPACE: ${section}\nRECENT ACTIVITY: ${roadmapSummary || "None"}\nLEARNER KNOWLEDGE NOTES:\n${knowledgeNotes || "None saved"}\n\nCONVERSATION SO FAR\n${history || "This is the first message."}\n\nEVIDENCE\n${evidence}\n\nSTUDENT QUESTION\n${message}`,
       temperature: 0.35,
       maxOutputTokens: 600, // ~230 words; a smaller cap returns sooner
