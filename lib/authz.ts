@@ -6,6 +6,7 @@ import { isAdminEmail } from "@/lib/env";
 import {
   upsertClerkUser,
   setUserPlan,
+  getUserByClerkId,
   type DbUser,
   type Plan,
   type UserRole,
@@ -55,27 +56,13 @@ const resolve = cache(async (): Promise<SessionUser | null> => {
   const { userId: clerkId } = await auth();
   if (!clerkId) return null;
 
-  const clerk = await currentUser();
-  const email =
-    clerk?.primaryEmailAddress?.emailAddress ??
-    clerk?.emailAddresses?.[0]?.emailAddress ??
-    "";
-  if (!email) return null;
-
-  const name =
-    [clerk?.firstName, clerk?.lastName].filter(Boolean).join(" ").trim() ||
-    (typeof clerk?.unsafeMetadata?.fullName === "string"
-      ? clerk.unsafeMetadata.fullName.trim()
-      : "") ||
-    clerk?.username ||
-    email.split("@")[0];
-
-  const user = await upsertClerkUser({
-    clerkId,
-    email,
-    name,
-    avatarUrl: clerk?.imageUrl,
-  });
+  // A returning user is one indexed read (~40 ms). Asking Clerk's API for the
+  // profile costs ~350 ms per request and only matters the first time, when
+  // the account row has to be created; later profile changes arrive through
+  // the Clerk webhook.
+  const known = await getUserByClerkId(clerkId);
+  const user = known ?? await provision(clerkId);
+  if (!user) return null;
 
   const plan = effectivePlan(user);
   // Persist a lapsed term once, so admin views and exports agree with what the
@@ -97,6 +84,31 @@ const resolve = cache(async (): Promise<SessionUser | null> => {
     plan,
   };
 });
+
+/** First visit: read the Clerk profile and create (or adopt) the account row. */
+async function provision(clerkId: string): Promise<DbUser | null> {
+  const clerk = await currentUser();
+  const email =
+    clerk?.primaryEmailAddress?.emailAddress ??
+    clerk?.emailAddresses?.[0]?.emailAddress ??
+    "";
+  if (!email) return null;
+
+  const name =
+    [clerk?.firstName, clerk?.lastName].filter(Boolean).join(" ").trim() ||
+    (typeof clerk?.unsafeMetadata?.fullName === "string"
+      ? clerk.unsafeMetadata.fullName.trim()
+      : "") ||
+    clerk?.username ||
+    email.split("@")[0];
+
+  return upsertClerkUser({
+    clerkId,
+    email,
+    name,
+    avatarUrl: clerk?.imageUrl,
+  });
+}
 
 /** The session user, or null when signed out. Never throws. */
 export async function getOptionalSession(): Promise<SessionUser | null> {

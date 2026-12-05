@@ -760,3 +760,40 @@ details[open] .chev { transform: rotate(90deg); }
 }
 .polaris-volume:hover::-webkit-slider-thumb, .polaris-volume:focus-visible::-webkit-slider-thumb { transform: scale(1.15); }
 .polaris-volume:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px rgba(201, 132, 77, 0.35); }
+
+/* Affordability sliders: filled to the value in the slider's own accent. */
+.polaris-range { -webkit-appearance: none; appearance: none; background: transparent; }
+.polaris-range:focus-visible { outline: none; }
+.polaris-range::-webkit-slider-runnable-track {
+  height: 6px; border-radius: 999px;
+  background: linear-gradient(90deg, var(--accent, #c9844d) 0 var(--fill, 50%), rgb(var(--ink) / 0.12) var(--fill, 50%) 100%);
+}
+.polaris-range::-moz-range-track { height: 6px; border-radius: 999px; background: rgb(var(--ink) / 0.12); }
+.polaris-range::-moz-range-progress { height: 6px; border-radius: 999px; background: var(--accent, #c9844d); }
+.polaris-range::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none; margin-top: -6px;
+  width: 18px; height: 18px; border-radius: 999px; background: #fff8ec;
+  border: 3px solid var(--accent, #c9844d); box-shadow: 0 3px 8px rgba(30, 16, 8, 0.4);
+  transition: transform 0.15s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.15s ease;
+}
+.polaris-range::-moz-range-thumb {
+  width: 14px; height: 14px; border-radius: 999px; background: #fff8ec;
+  border: 3px solid var(--accent, #c9844d); box-shadow: 0 3px 8px rgba(30, 16, 8, 0.4);
+}
+.polaris-range:hover::-webkit-slider-thumb { transform: scale(1.12); }
+.polaris-range:active::-webkit-slider-thumb { transform: scale(1.22); }
+.polaris-range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent, #c9844d) 35%, transparent); }
+
+/* Affordability lays out by the width it actually gets: with the nav and the
+   Strategist rail open, a wide window can still leave the page area narrow. */
+.aff-root { container: aff / inline-size; }
+.aff-grid { display: grid; gap: 1.25rem; align-items: start; }
+@container aff (min-width: 760px) {
+  .aff-grid { grid-template-columns: minmax(0, 300px) minmax(0, 1fr); }
+  .aff-inputs { position: sticky; top: 1rem; }
+}
+.aff-hero-wrap { container: aff-hero / inline-size; }
+.aff-hero { display: grid; gap: 1.5rem; align-items: center; }
+@container aff-hero (min-width: 500px) {
+  .aff-hero { grid-template-columns: minmax(0, 1fr) 210px; }
+}

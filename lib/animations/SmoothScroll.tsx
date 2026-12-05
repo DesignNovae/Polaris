@@ -13,7 +13,16 @@ gsap.registerPlugin(ScrollTrigger);
 // stay OUT of these pages because it hijacks wheel events globally and would
 // break native scrolling inside <main>, the strategist rail, and the left nav.
 const APP_PREFIX_RE =
-  /^\/(strategist|dashboard|account|billing|connections|deadlines|family|partners|consultants|community|bookings|resources|roadmap|settings|transactions|universities|admin|monitor|demo|action-lab|exams)(\/|$)/;
+  /^\/(strategist|dashboard|account|billing|connections|deadlines|family|partners|consultants|community|bookings|resources|roadmap|settings|transactions|universities|affordability|cohort|passport|achievements|onboard|portal|notices|admin|monitor|demo|action-lab|exams)(\/|$)/;
+
+/**
+ * The workspace shell marks itself, so a page added to the app later cannot
+ * get Lenis by being missing from the list above (Achievements, Passport,
+ * Cohort and Affordability once were, and their wheel scrolling died).
+ */
+function insideWorkspaceShell(): boolean {
+  return Boolean(document.querySelector(".polaris-workspace-shell, [data-native-scroll]"));
+}
 
 /**
  * SmoothScroll - wraps children in a Lenis smooth-scroll context
@@ -46,7 +55,7 @@ export function SmoothScroll({ children }: { children: React.ReactNode }) {
   const enabled = routeAllows && !reduceMotion;
 
   useEffect(() => {
-    if (!enabled) {
+    if (!enabled || insideWorkspaceShell()) {
       // ScrollTrigger still needs to track the native scroller.
       ScrollTrigger.refresh();
       return;
@@ -73,7 +82,7 @@ export function SmoothScroll({ children }: { children: React.ReactNode }) {
       gsap.ticker.remove(tick);
       lenisRef.current = null;
     };
-  }, [enabled]);
+  }, [enabled, pathname]);
 
   return <>{children}</>;
 }
