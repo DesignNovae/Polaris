@@ -11,6 +11,7 @@
 import { useEffect, useState } from "react";
 import { Tag } from "./ui";
 import { PremiumSelect } from "@/components/ui/PremiumSelect";
+import { confirmDialog } from "@/components/ui/ConfirmDialog";
 
 type Category = "goal" | "preference" | "constraint" | "background" | "interest";
 
@@ -104,7 +105,7 @@ export function SettingsMemory() {
   }
 
   async function clearAll() {
-    if (!confirm("Forget everything Polaris has learned about you? This can't be undone.")) return;
+    if (!(await confirmDialog({ title: "Forget everything?", body: "Polaris forgets every fact it has learned about you. This can't be undone.", confirmLabel: "Forget everything", tone: "danger" }))) return;
     setBusy(true);
     setErr(null);
     try {

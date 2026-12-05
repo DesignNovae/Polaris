@@ -22,6 +22,7 @@ import { Icon } from "./ui";
 import { PremiumSelect, OptionDot } from "@/components/ui/PremiumSelect";
 import { cn } from "@/lib/cn";
 import { DEMO_DEADLINES_KEY } from "@/lib/demo/deadlines";
+import { confirmDialog } from "@/components/ui/ConfirmDialog";
 
 /* ─── types ─── */
 
@@ -606,7 +607,7 @@ function DetailModal({
   }
 
   async function remove() {
-    if (!confirm("Delete this deadline?")) return;
+    if (!(await confirmDialog({ title: "Delete this deadline?", body: "Its reminders stop too.", confirmLabel: "Delete", tone: "danger" }))) return;
     setBusy("delete");
     if (demo) {
       onLocalDelete(d.id);

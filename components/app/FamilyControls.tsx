@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Btn } from "@/components/app/ui";
 import { RelationshipSelect } from "@/components/app/RelationshipSelect";
 import type { LinkRelationship } from "@/lib/db/collections";
+import { confirmDialog } from "@/components/ui/ConfirmDialog";
 
 export function FamilyMemberActions({
   id,
@@ -37,7 +38,7 @@ export function FamilyMemberActions({
   }
 
   async function remove() {
-    if (!window.confirm("Remove this viewer from your support circle?")) return;
+    if (!(await confirmDialog({ title: "Remove this viewer?", body: "They lose access to your progress straight away. You can invite them again later.", confirmLabel: "Remove", tone: "danger" }))) return;
     setBusy(true);
     setError("");
     try {

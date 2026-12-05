@@ -14,6 +14,7 @@ import { NoticeContent } from "./NoticeContent";
 import { NoticePaper } from "./NoticePaper";
 import styles from "./notices.module.css";
 import { PremiumSelect } from "@/components/ui/PremiumSelect";
+import { confirmDialog } from "@/components/ui/ConfirmDialog";
 
 export function NoticeAdmin() {
   const [items, setItems] = useState<Notice[]>([]);
@@ -65,8 +66,8 @@ export function NoticeAdmin() {
     setMessage("");
     setConfirmPublish(false);
   }
-  function choose(notice: Notice | null) {
-    if (dirty && !window.confirm("Discard your unsaved notice changes?"))
+  async function choose(notice: Notice | null) {
+    if (dirty && !(await confirmDialog({ title: "Discard your changes?", body: "Your unsaved edits to this notice will be lost.", confirmLabel: "Discard", cancelLabel: "Keep editing", tone: "danger" })))
       return;
     setEditing(notice);
     setDraft(

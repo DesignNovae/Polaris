@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { cn } from "@/lib/cn";
+import { confirmDialog } from "@/components/ui/ConfirmDialog";
 
 type Row = {
   id: string;
@@ -34,7 +35,7 @@ export default function AdminRoadmapsPage() {
   }, [load]);
 
   async function remove(id: string, email: string) {
-    if (!confirm(`Delete this roadmap for ${email}? This cannot be undone.`)) return;
+    if (!(await confirmDialog({ title: "Delete this roadmap?", body: `The roadmap for ${email} is deleted. This cannot be undone.`, confirmLabel: "Delete roadmap", tone: "danger" }))) return;
     setBusyId(id);
     const res = await fetch("/api/admin/roadmaps", {
       method: "DELETE",

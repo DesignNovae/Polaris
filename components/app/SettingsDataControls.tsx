@@ -9,6 +9,7 @@
 import { useState } from "react";
 import { useSignOut } from "@/components/SessionProvider";
 import { Btn, Tag } from "./ui";
+import { confirmDialog } from "@/components/ui/ConfirmDialog";
 
 export function SettingsDataControls() {
   const signOut = useSignOut();
@@ -33,7 +34,7 @@ export function SettingsDataControls() {
   }
 
   async function deleteAccount() {
-    if (!confirm("This permanently deletes your roadmap, chat history, and connections. Continue?")) return;
+    if (!(await confirmDialog({ title: "Delete your data?", body: "This permanently deletes your roadmap, chat history, and connections. It cannot be undone.", confirmLabel: "Delete everything", tone: "danger" }))) return;
     setError("");
     setBusy(true);
     try {

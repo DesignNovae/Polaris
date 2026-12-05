@@ -24,6 +24,7 @@ import {
   type DemoStrategistMode,
   type DemoStrategistSurface,
 } from "@/lib/demo/strategist-history";
+import { confirmDialog } from "@/components/ui/ConfirmDialog";
 
 export type ThreadSummary = {
   id: string;
@@ -110,7 +111,7 @@ export function ChatHistoryRail({
   }
 
   async function remove(id: string) {
-    if (!confirm("Delete this conversation? This cannot be undone.")) return;
+    if (!(await confirmDialog({ title: "Delete this conversation?", body: "The messages are removed for good. This cannot be undone.", confirmLabel: "Delete", tone: "danger" }))) return;
     setThreads((prev) => prev.filter((t) => t.id !== id));
     if (demo) removeDemoStrategistThread(id);
     else await fetch(`/api/chat/threads/${id}`, { method: "DELETE" }).catch(() => { /* ignore */ });

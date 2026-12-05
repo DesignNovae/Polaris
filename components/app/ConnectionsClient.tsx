@@ -27,6 +27,7 @@ import { CATEGORY_LABEL } from "@/lib/integrations/registry";
 import { BrandLogo, type BrandKey } from "./BrandLogos";
 import { Icon } from "./ui";
 import { cn } from "@/lib/cn";
+import { confirmDialog } from "@/components/ui/ConfirmDialog";
 
 export type HubEntryDto = {
   def: IntegrationDef;
@@ -493,7 +494,7 @@ function IntegrationModal({
 
   async function revoke() {
     if (demo) { await onChanged(`${def.name} disconnected`); onClose(); return; }
-    if (!confirm(`Disconnect ${def.name} and delete its imported data?`)) return;
+    if (!(await confirmDialog({ title: `Disconnect ${def.name}?`, body: "Its imported data is deleted too. You can connect it again later.", confirmLabel: "Disconnect", tone: "danger" }))) return;
     setBusy("revoke");
     try {
       await fetch(`/api/integrations/${def.id}`, { method: "DELETE" });

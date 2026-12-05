@@ -19,6 +19,7 @@ import { CHUNK_RECOVERY_SCRIPT } from "@/lib/chunk-recovery";
 import { appOrigin } from "@/lib/env";
 import { LoadingActivity } from "@/components/ui/LoadingActivity";
 import { NoticeOverlay } from "@/components/notices/NoticeOverlay";
+import { ConfirmHost } from "@/components/ui/ConfirmDialog";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -114,6 +115,7 @@ export default function RootLayout({
             </Suspense>
             <OfflineProvider />
             <LoadingActivity />
+            <ConfirmHost />
           </ThemeProvider>
         </SessionProvider>
       </body>

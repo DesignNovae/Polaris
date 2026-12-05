@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { cn } from "@/lib/cn";
+import { confirmDialog } from "@/components/ui/ConfirmDialog";
 
 type ContentType = "universities" | "scholarships" | "case-studies";
 type Item = Record<string, unknown> & { _id: string };
@@ -121,7 +122,7 @@ export default function AdminContentPage() {
   }
 
   async function remove(item: Item) {
-    if (!confirm(`Delete "${labelOf(item)}"?`)) return;
+    if (!(await confirmDialog({ title: `Delete "${labelOf(item)}"?`, body: "It is removed from the content library for everyone.", confirmLabel: "Delete", tone: "danger" }))) return;
     const res = await fetch(`/api/admin/content/${type}`, {
       method: "DELETE",
       headers: { "content-type": "application/json" },

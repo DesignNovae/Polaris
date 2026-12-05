@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { PremiumSelect } from "@/components/ui/PremiumSelect";
 import { cn } from "@/lib/cn";
+import { alertDialog, confirmDialog } from "@/components/ui/ConfirmDialog";
 
 type Row = {
   id: string;
@@ -47,7 +48,7 @@ export default function AdminUsersPage() {
   }
 
   async function remove(id: string, email: string) {
-    if (!confirm(`Delete ${email}? This removes their profile, roadmaps, and links. This cannot be undone.`)) return;
+    if (!(await confirmDialog({ title: `Delete ${email}?`, body: "This removes their profile, roadmaps, and links. This cannot be undone.", confirmLabel: "Delete user", tone: "danger" }))) return;
     setBusyId(id);
     const res = await fetch("/api/admin/users", {
       method: "DELETE",
@@ -59,7 +60,7 @@ export default function AdminUsersPage() {
       setRows((prev) => prev.filter((r) => r.id !== id));
     } else {
       const d = await res.json().catch(() => ({}));
-      alert(d.error || "Failed to delete");
+      await alertDialog({ title: "Couldn't delete this user", body: d.error || "The server refused the request. Try again in a moment." });
     }
   }
 
