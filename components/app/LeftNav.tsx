@@ -11,6 +11,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { NAV, NAV_FOOTER } from "@/lib/nav";
+import { isComingSoon } from "@/lib/coming-soon";
 import { planMeets } from "@/lib/features";
 import type { Plan } from "@/lib/db/collections";
 import type { NavItem, PathSummary } from "@/types/app";
@@ -75,6 +76,7 @@ export function LeftNav({
   useEffect(() => {
     const targets = new Map<string, string>();
     for (const item of [...NAV, ...NAV_FOOTER]) {
+      if (isComingSoon(item.id)) continue;
       const letter = item.shortcut?.match(/^G ([A-Z])$/)?.[1]?.toLowerCase();
       if (letter) targets.set(letter, item.id === "roadmap" && basePath ? basePath : `${basePath}/${item.id}`);
     }
@@ -226,6 +228,24 @@ function Section({ title, children, topMargin }: { title: string; children: Reac
 function Item({ item, activeId, plan, basePath, small }: { item: NavItem; activeId: string; plan: Plan; basePath: string; small?: boolean }) {
   const active = activeId === item.id;
   const locked = !!item.minPlan && !planMeets(plan, item.minPlan);
+  // Built but switched off (lib/coming-soon): shown, so students know it is
+  // on the way, but not a link.
+  if (isComingSoon(item.id)) {
+    return (
+      <li>
+        <div
+          role="link"
+          aria-disabled="true"
+          title={`${item.label} is coming soon`}
+          className="flex w-full cursor-not-allowed select-none items-center gap-2.5 rounded-lg py-1.5 pl-2.5 pr-2 text-paper/40"
+        >
+          <span className="text-paper/30"><NavGlyph id={item.id}/></span>
+          <span className={cn("flex-1 text-[13px]", small ? "font-medium" : "font-semibold")}>{item.label}</span>
+          <span className="rounded-full border border-white/[0.12] bg-white/[0.04] px-1.5 py-[1px] text-[9px] font-semibold uppercase tracking-[0.12em] text-paper/50">Soon</span>
+        </div>
+      </li>
+    );
+  }
   return (
     <li>
       <Link

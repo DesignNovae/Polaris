@@ -3,6 +3,8 @@ import { ensurePassport } from "@/lib/passport/service";
 import { listEarnedBadges } from "@/lib/badges/service";
 import { appOrigin } from "@/lib/env";
 import { PassportClient } from "@/components/app/PassportClient";
+import { ComingSoon, COMING_SOON_COPY } from "@/components/app/ComingSoon";
+import { isComingSoon } from "@/lib/coming-soon";
 
 export const metadata = { title: "Passport" };
 export const dynamic = "force-dynamic";
@@ -13,6 +15,9 @@ export const dynamic = "force-dynamic";
  */
 export default async function PassportPage() {
   const user = await requireSession();
+  if (isComingSoon("passport")) {
+    return <ComingSoon icon="passport" backHref="/roadmap" {...COMING_SOON_COPY.passport} />;
+  }
   await ensurePassport(user.id, user.name ?? "Student");
   const achievements = await listEarnedBadges(user.id);
   return (

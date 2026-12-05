@@ -22,7 +22,7 @@ Polaris turns a distant university goal into the next concrete task, keeps the p
 <tr>
 <td align="center" width="33%"><b>The plan</b></td>
 <td align="center" width="33%"><b>The record</b></td>
-<td align="center" width="33%"><b>The proof</b></td>
+<td align="center" width="33%"><b>The proof</b> <sub>(coming soon)</sub></td>
 </tr>
 <tr>
 <td><img src="docs/screenshots/roadmap.png" alt="Adaptive roadmap"></td>
@@ -95,6 +95,8 @@ Costs, aid, scholarships, and the remaining gap, in BDT, before a student spends
 
 ### 8 · See where you honestly stand
 
+> **Coming soon.** Benchmarks is built but switched off in the app for now; the sidebar shows it as "Soon". The image below is a preview.
+
 <img src="docs/screenshots/benchmarks.png" alt="Cohort benchmarks shown as distributions">
 
 Compared with anonymised students targeting the same tier — as a distribution and a percentile, never a ranking. There is deliberately no leaderboard, and any cohort with fewer than 20 students is suppressed entirely rather than shown with a caveat, because in a group that small a percentile identifies someone.
@@ -110,6 +112,8 @@ Coins accumulate from points and buy two things: a streak freeze so one missed d
 <img src="docs/screenshots/achievements-evidence.png" alt="Evidence achievements struck as passport stamps">
 
 ### 10 · Leave with something checkable
+
+> **Coming soon.** The passport builder is built but switched off in the app for now; the sidebar shows it as "Soon". Achievements earned in the meantime are kept, and passports that were already published stay readable at their links. The image below is a preview.
 
 <img src="docs/screenshots/passport.png" alt="The Verified Student Passport">
 

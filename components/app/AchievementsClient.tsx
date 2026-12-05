@@ -9,6 +9,7 @@
  */
 
 import Link from "next/link";
+import { isComingSoon } from "@/lib/coming-soon";
 import { motion } from "framer-motion";
 import { SectionTitle, Card, Pill } from "./ui";
 import { XpPanel, type XpDto } from "./XpPanel";
@@ -106,6 +107,16 @@ export function AchievementsClient({
           deliberate: your claims are backed by artifacts you link, and these are
           backed by Polaris&apos;s own record of what you did.
         </p>
+        {isComingSoon("passport") ? (
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            <span className="inline-flex h-9 items-center rounded-full border border-polaris-500/30 bg-polaris-500/[0.08] px-4 text-[12.5px] font-semibold text-polaris-700 dark:text-polaris-200">
+              Passport coming soon
+            </span>
+            <span className="text-[12px] text-ink-muted">
+              Achievements you earn now are kept and will appear on it when it opens.
+            </span>
+          </div>
+        ) : (
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <Link
             href={demo ? "/demo/passport" : "/passport"}
@@ -123,6 +134,7 @@ export function AchievementsClient({
             </span>
           )}
         </div>
+        )}
       </Card>
     </div>
   );

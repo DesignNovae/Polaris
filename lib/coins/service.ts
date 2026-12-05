@@ -13,6 +13,7 @@
  * so two purchases racing on the last 30 coins cannot both succeed.
  */
 
+import { isComingSoon } from "@/lib/coming-soon";
 import { getDb } from "@/lib/db/mongodb";
 import { getXpTotal } from "@/lib/xp/service";
 import { getStreak } from "@/lib/streak/service";
@@ -129,12 +130,17 @@ export async function getWalletView(userId: string): Promise<WalletView> {
     activeAccent: wallet.activeAccent,
     purchasedFreezes: wallet.purchasedFreezes,
     toNextCoin: 25 - (totalPoints % 25),
-    shop: SHOP.map((item) => ({
+    shop: SHOP.filter(shopItemAvailable).map((item) => ({
       ...item,
       owned: wallet.owned.includes(item.id),
       blocked: purchaseBlocker(item, state),
     })),
   };
+}
+
+/** Passport accents only make sense once the passport is back on. */
+function shopItemAvailable(item: ShopItem): boolean {
+  return item.kind !== "accent" || !isComingSoon("passport");
 }
 
 export type PurchaseOutcome =
@@ -152,6 +158,7 @@ export type PurchaseOutcome =
 export async function purchase(userId: string, itemId: string): Promise<PurchaseOutcome> {
   const item = SHOP_BY_ID.get(itemId);
   if (!item) return { ok: false, reason: "That item does not exist." };
+  if (!shopItemAvailable(item)) return { ok: false, reason: "Passport accents arrive with the passport, which is coming soon." };
 
   const [wallet, streak] = await Promise.all([getWallet(userId), getStreak(userId)]);
   const blocked = purchaseBlocker(item, {

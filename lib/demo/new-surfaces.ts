@@ -8,6 +8,7 @@
  */
 
 import { DEMO_USER } from "./polaris";
+import { isComingSoon } from "@/lib/coming-soon";
 
 /* ── Passport ── */
 
@@ -254,7 +255,7 @@ export function demoBadges(now: Date = new Date()) {
 
 /* A wallet mid-journey: enough to afford a freeze, not an accent, so the demo
    shows both an available purchase and a blocked one. */
-export const DEMO_WALLET = {
+const DEMO_WALLET_ALL = {
   balance: 49,
   lifetime: 49,
   owned: [] as string[],
@@ -310,6 +311,12 @@ export const DEMO_WALLET = {
       accent: { ink: "#2E3D6B", wash: "rgba(46,61,107,0.08)", label: "Indigo" },
     },
   ],
+};
+
+/** The demo wallet, without items whose feature is switched off (lib/coming-soon). */
+export const DEMO_WALLET = {
+  ...DEMO_WALLET_ALL,
+  shop: DEMO_WALLET_ALL.shop.filter((item) => item.kind !== "accent" || !isComingSoon("passport")),
 };
 
 /** The top-bar summary for the demo shell. Derived from DEMO_XP_BASE/DEMO_WALLET so

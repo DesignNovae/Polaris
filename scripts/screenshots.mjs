@@ -216,6 +216,9 @@ const TARGETS = [
   },
   {
     name: "passport",
+    // Switched off in the app (lib/coming-soon.ts): the committed image is a
+    // preview from before. Recapture with --include-soon once it is back on.
+    comingSoon: true,
     path: "/demo/passport",
     settle: 3500,
     prep: "window.__shot.closeSidePanel()",
@@ -223,6 +226,9 @@ const TARGETS = [
   },
   {
     name: "benchmarks",
+    // Switched off in the app (lib/coming-soon.ts): the committed image is a
+    // preview from before. Recapture with --include-soon once it is back on.
+    comingSoon: true,
     path: "/demo/cohort",
     settle: 3500,
     prep: "window.__shot.closeSidePanel()",
@@ -411,7 +417,9 @@ async function main() {
   let failures = 0;
   try {
     await waitForChrome();
-    const targets = ONLY ? TARGETS.filter((t) => t.name === ONLY) : TARGETS;
+    const includeSoon = ARGV.includes("--include-soon");
+    const targets = (ONLY ? TARGETS.filter((t) => t.name === ONLY) : TARGETS)
+      .filter((t) => includeSoon || ONLY || !t.comingSoon);
     if (targets.length === 0) throw new Error(`No target named "${ONLY}"`);
 
     for (const target of targets) {

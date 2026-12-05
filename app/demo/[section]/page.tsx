@@ -25,6 +25,8 @@ import {
   demoBookings, demoConsultants, demoDeadlines,
 } from "@/lib/demo/polaris";
 import { PassportClient } from "@/components/app/PassportClient";
+import { ComingSoon, COMING_SOON_COPY } from "@/components/app/ComingSoon";
+import { isComingSoon } from "@/lib/coming-soon";
 import { CohortClient } from "@/components/app/CohortClient";
 import { AffordabilityClient } from "@/components/app/AffordabilityClient";
 import { supportedCountries } from "@/lib/affordability/model";
@@ -51,6 +53,9 @@ export default async function DemoSectionPage({ params }: { params: Promise<{ se
   if (section === "action-lab") return <ActionLabClient />;
   // The three newest surfaces run from seeded data - the demo has no database,
   // and the affordability model is pure so it recomputes live in the browser.
+  if ((section === "passport" || section === "cohort") && isComingSoon(section)) {
+    return <ComingSoon icon={section} backHref="/demo" {...COMING_SOON_COPY[section]} />;
+  }
   if (section === "passport") return <PassportClient origin="" demoPassport={demoPassport()} achievements={demoPassportAchievements()} />;
   if (section === "achievements") return <AchievementsClient xp={demoXp()} badges={demoBadges()} wallet={DEMO_WALLET} demo passportPublished={false} passportSlug={null} />;
   if (section === "cohort") return <CohortClient demoCohort={DEMO_COHORT} />;
