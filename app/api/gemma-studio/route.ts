@@ -724,12 +724,14 @@ function evidenceSnippet(text: string, max = 170): string {
 }
 
 /**
- * Kinds the public /demo workspace may call without a session. Each is a pure
- * text-in, text-out call: none reads or writes account data. Image OCR stays
- * signed-in only (multimodal, the costliest call), as do the exam and writing
- * kinds, which persist practice records against a user.
+ * Kinds the public /demo workspace may call without a session. None reads or
+ * writes account data. Handwriting OCR is the one multimodal call here: the
+ * demo is meant to show every Elite feature, so it is served too, on the
+ * tight per-visitor "public-demo" budget, and the image is never stored. The
+ * exam and writing kinds persist practice records against a user, so they
+ * stay signed-in only.
  */
-const DEMO_KINDS: ReadonlySet<Body["kind"]> = new Set<Body["kind"]>(["discover", "videos", "note", "essay", "essay-translate"]);
+const DEMO_KINDS: ReadonlySet<Body["kind"]> = new Set<Body["kind"]>(["discover", "videos", "note", "essay", "essay-translate", "essay-ocr"]);
 
 /** Stands in for a user on demo calls; only DEMO_KINDS ever see it. */
 const DEMO_ACTOR: SessionUser = { id: "public-demo", role: "student", plan: "free" };
@@ -1275,7 +1277,8 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
       text: transcription,
       title: String(parsed.title || (detectedLanguage === "bn" ? "হাতের লেখা রচনা" : "Handwritten essay")),
       detectedLanguage,
-      uncertainText: String(parsed.uncertainText || ""),
+      // Models say "None" or "N/A" when nothing was unclear; that is no note.
+      uncertainText: /^\s*(none|n\/a|nothing|-|no unclear (fragments|text)\.?)?\s*$/i.test(String(parsed.uncertainText || "")) ? "" : String(parsed.uncertainText),
       source: "gemma4",
       model: answeredModel(),
     });

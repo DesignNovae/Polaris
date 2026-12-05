@@ -294,6 +294,7 @@ export async function adaptRoadmap(
   const planningContext = await buildPlanningContext(profile, doc.config, { ...opts, existingEvidence });
   const phases = doc.phases.length;
   const done = doc.branches.flatMap((b) => b.nodes.filter((n) => n.status === "done"));
+  const openMissions = doc.branches.flatMap((b) => b.nodes.filter((n) => n.status !== "done"));
   const scoreLines = doc.scores.slice(-8).map((s) => `${s.label}: ${s.value}/${s.max}`).join(", ") || "(none)";
   const noteLines = doc.branches
     .flatMap((b) => b.nodes.flatMap((n) => n.notes.slice(-1).map((x) => `[${n.title}] ${x.text}`)))
@@ -312,6 +313,11 @@ export async function adaptRoadmap(
     noteLines.length ? `STUDENT NOTES:\n${noteLines.join("\n")}` : ``,
     reason ? `STUDENT'S REQUEST: ${reason}` : ``,
     `Rewrite the remaining plan to address weaknesses and the student's request.`,
+    // A scheduled roadmap keeps its missions (their weekly tasks hang off
+    // them), so the model must name them exactly for the rewrite to land.
+    doc.schedule
+      ? `KEEP THESE EXACT MISSION TITLES and rewrite each one's description, why, how, priority, hours and completion criteria for the request:\n${openMissions.map((n) => `- ${n.title}`).join("\n")}`
+      : ``,
   ].join("\n");
 
   const raw = await completeText({
@@ -335,15 +341,18 @@ export async function adaptRoadmap(
   // any matching LLM improvements to the mission copy; replacing the tree
   // wholesale here would orphan the schedule's task references.
   if (doc.schedule) {
-    const existing = new Map(doc.branches.flatMap((b) => b.nodes).map((n) => [n.title.trim().toLowerCase(), n]));
+    const claimed = new Set<string>();
     for (const branch of fresh) {
       for (const candidate of branch.nodes) {
-        const current = existing.get(candidate.title.trim().toLowerCase());
+        const current = closestMission(candidate.title, openMissions.filter((n) => !claimed.has(n.id)));
         if (!current) continue;
-        const { id, phase, tasks, status, progress, notes, completedAt } = current;
-        Object.assign(current, candidate, { id, phase, tasks, status, progress, notes, completedAt });
+        claimed.add(current.id);
+        const { id, title, phase, tasks, status, progress, notes, completedAt, evidence } = current;
+        Object.assign(current, candidate, { id, title, phase, tasks, status, progress, notes, completedAt, evidence });
       }
     }
+    // Nothing matched means nothing changed: say so instead of claiming a replan.
+    if (claimed.size === 0) return null;
     doc.title = parsed.data.title || doc.title;
     doc.planning = planningContext.state;
     doc.adaptations.push({
@@ -375,6 +384,26 @@ export async function adaptRoadmap(
   });
   doc.updatedAt = new Date();
   return recomputeStatuses(doc);
+}
+
+/** The open mission a rewritten one refers to: same title, else most shared words. */
+function closestMission<T extends { title: string }>(title: string, candidates: T[]): T | null {
+  const words = (text: string) => new Set(
+    text.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, " ").split(/\s+/).filter((w) => w.length > 2),
+  );
+  const want = title.trim().toLowerCase();
+  const exact = candidates.find((n) => n.title.trim().toLowerCase() === want);
+  if (exact) return exact;
+  const mine = words(title);
+  let best: T | null = null;
+  let bestScore = 0;
+  for (const n of candidates) {
+    const theirs = words(n.title);
+    const shared = [...mine].filter((w) => theirs.has(w)).length;
+    const score = shared / Math.max(1, Math.min(mine.size, theirs.size));
+    if (score > bestScore) { best = n; bestScore = score; }
+  }
+  return bestScore >= 0.6 ? best : null;
 }
 
 /* ─── Strategist context ─── */

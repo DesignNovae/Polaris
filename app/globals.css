@@ -738,3 +738,25 @@ details[open] .chev { transform: rotate(90deg); }
   height: 100% !important;
   border: 0;
 }
+
+/* Exam volume slider: copper fill up to the level, soft track after it. */
+.polaris-volume { -webkit-appearance: none; appearance: none; background: transparent; }
+.polaris-volume:focus-visible { outline: none; }
+.polaris-volume::-webkit-slider-runnable-track {
+  height: 6px; border-radius: 999px;
+  background: linear-gradient(90deg, #c9844d 0 var(--vol, 85%), rgb(var(--ink) / 0.14) var(--vol, 85%) 100%);
+}
+.polaris-volume::-moz-range-track { height: 6px; border-radius: 999px; background: rgb(var(--ink) / 0.14); }
+.polaris-volume::-moz-range-progress { height: 6px; border-radius: 999px; background: #c9844d; }
+.polaris-volume::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none; margin-top: -5px;
+  width: 16px; height: 16px; border-radius: 999px; background: #fff8ec;
+  border: 2px solid #c9844d; box-shadow: 0 2px 6px rgba(44, 24, 16, 0.35);
+  transition: transform 0.15s ease;
+}
+.polaris-volume::-moz-range-thumb {
+  width: 14px; height: 14px; border-radius: 999px; background: #fff8ec;
+  border: 2px solid #c9844d; box-shadow: 0 2px 6px rgba(44, 24, 16, 0.35);
+}
+.polaris-volume:hover::-webkit-slider-thumb, .polaris-volume:focus-visible::-webkit-slider-thumb { transform: scale(1.15); }
+.polaris-volume:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px rgba(201, 132, 77, 0.35); }

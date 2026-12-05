@@ -1,6 +1,6 @@
 "use client";
 
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
 import { Btn, Card, Icon, Pill, Tag } from "@/components/app/ui";
@@ -22,6 +22,55 @@ import { GemmaKeyCard } from "@/components/app/GemmaKeyCard";
 import { track } from "@/lib/analytics";
 import { PolarisLoading } from "@/components/ui/PolarisLoading";
 import { PremiumSelect } from "@/components/ui/PremiumSelect";
+
+/** The tabs Polaris spotlights: a breathing star and a light on the border. */
+const FEATURED_TABS = new Set<string>(["exam", "learn", "essay"]);
+
+function FeaturedStar({ delay, active }: { delay: number; active: boolean }) {
+  const reduce = useReducedMotion();
+  const breathe = reduce ? undefined : { scale: [1, 1.18, 1], rotate: [0, 12, 0] };
+  return (
+    <span aria-hidden className="pointer-events-none absolute -right-1.5 -top-2 z-10 h-7 w-7">
+      {/* Soft halo that breathes with the star */}
+      <motion.span
+        className="absolute inset-0 rounded-full bg-[radial-gradient(circle,rgba(242,190,120,0.55),transparent_68%)] blur-[3px]"
+        animate={reduce ? undefined : { opacity: [0.35, 0.9, 0.35], scale: [0.8, 1.25, 0.8] }}
+        transition={{ duration: 2.8, repeat: Infinity, ease: "easeInOut", delay }}
+      />
+      <motion.svg
+        viewBox="0 0 32 32"
+        className="relative h-full w-full drop-shadow-[0_2px_6px_rgba(201,132,77,0.65)]"
+        animate={breathe}
+        transition={{ duration: 2.8, repeat: Infinity, ease: "easeInOut", delay }}
+      >
+        <defs>
+          <linearGradient id={`fs-face-${delay}`} x1="0.2" y1="0" x2="0.8" y2="1">
+            <stop offset="0" stopColor="#fff3d6" />
+            <stop offset="0.45" stopColor="#f2be78" />
+            <stop offset="1" stopColor="#b8723f" />
+          </linearGradient>
+        </defs>
+        {/* Four-point star with a lit face and a shaded face for depth */}
+        <path d="M16 2.5 L19.2 12.8 L29.5 16 L19.2 19.2 L16 29.5 L12.8 19.2 L2.5 16 L12.8 12.8 Z" fill={`url(#fs-face-${delay})`} stroke={active ? "#fff8ec" : "#8b5e3c"} strokeWidth="0.8" strokeLinejoin="round" />
+        <path d="M16 2.5 L19.2 12.8 L16 16 Z M29.5 16 L19.2 19.2 L16 16 Z" fill="#fff8ec" opacity="0.55" />
+      </motion.svg>
+      {!reduce && (
+        <>
+          <motion.span
+            className="absolute -left-1.5 top-4 h-1 w-1 rounded-full bg-[#ffe2b0] shadow-[0_0_6px_2px_rgba(255,214,150,0.8)]"
+            animate={{ opacity: [0, 1, 0], scale: [0.4, 1, 0.4] }}
+            transition={{ duration: 1.9, repeat: Infinity, delay: delay + 0.6 }}
+          />
+          <motion.span
+            className="absolute right-0 -top-1 h-[3px] w-[3px] rounded-full bg-white shadow-[0_0_5px_2px_rgba(255,230,190,0.9)]"
+            animate={{ opacity: [0, 1, 0], scale: [0.4, 1, 0.4] }}
+            transition={{ duration: 2.3, repeat: Infinity, delay: delay + 1.3 }}
+          />
+        </>
+      )}
+    </span>
+  );
+}
 
 const ActionLabExamStudio = dynamic(() => import("@/components/app/ActionLabExamStudio").then((module) => module.ActionLabExamStudio), { loading: PanelLoading });
 const GemmaEssayStudio = dynamic(() => import("@/components/app/GemmaStudioPanels").then((module) => module.GemmaEssayStudio), { loading: PanelLoading });
@@ -215,8 +264,10 @@ export function ActionLabClient() {
                 className={cn(
                   "relative rounded-xl px-3 py-3 text-left transition-colors",
                   tab === id ? "text-paper" : "text-ink-dim hover:bg-paper-deep/60 hover:text-ink",
+                  FEATURED_TABS.has(id) && tab !== id && "asl-beam",
                 )}
               >
+                {FEATURED_TABS.has(id) && <FeaturedStar delay={[...FEATURED_TABS].indexOf(id) * 0.7} active={tab === id} />}
                 {tab === id && (
                   <motion.span
                     layoutId="action-tab"

@@ -442,3 +442,97 @@ export async function updatePracticeAttemptFeedback(input: {
   );
   if (result.matchedCount !== 1) throw new HttpError(404, "Practice attempt not found");
 }
+
+/* ─── attempt history ─── */
+
+type DbPracticeAttempt = {
+  _id: ObjectId;
+  userId: string;
+  generationId: ObjectId;
+  answers: Record<string, number>;
+  score: number;
+  total: number;
+  feedback: string;
+  source: PracticeGenerationSource;
+  model: string;
+  createdAt: Date;
+};
+
+export type PracticeAttemptSummary = {
+  id: string;
+  generationId: string;
+  exam: PracticeGenerationInput["exam"];
+  section: string;
+  difficulty: PracticeDifficulty;
+  title: string;
+  score: number;
+  total: number;
+  createdAt: string;
+};
+
+/** The student's graded practice attempts, newest first. */
+export async function listPracticeAttempts(userId: string, limit = 30): Promise<PracticeAttemptSummary[]> {
+  await ensurePracticeIndexes();
+  const db = await getDb();
+  const attempts = await db.collection<DbPracticeAttempt>(ATTEMPTS)
+    .find({ userId }, { projection: { answers: 0, feedback: 0 } })
+    .sort({ createdAt: -1 })
+    .limit(Math.min(100, Math.max(1, limit)))
+    .toArray();
+  if (!attempts.length) return [];
+  const ids = [...new Set(attempts.map((attempt) => attempt.generationId.toHexString()))].map((id) => new ObjectId(id));
+  const generations = await db.collection<DbPracticeGeneration>(GENERATIONS)
+    .find({ _id: { $in: ids }, userId }, { projection: { input: 1, "plan.title": 1 } })
+    .toArray();
+  const byId = new Map(generations.map((generation) => [generation._id.toHexString(), generation]));
+  return attempts.flatMap((attempt) => {
+    const generation = byId.get(attempt.generationId.toHexString());
+    if (!generation) return [];
+    return [{
+      id: attempt._id.toHexString(),
+      generationId: attempt.generationId.toHexString(),
+      exam: generation.input.exam,
+      section: generation.input.section,
+      difficulty: generation.input.difficulty,
+      title: generation.plan?.title || `${generation.input.exam} ${generation.input.section}`,
+      score: attempt.score,
+      total: attempt.total,
+      createdAt: attempt.createdAt.toISOString(),
+    }];
+  });
+}
+
+/** One saved attempt with everything its result screen needs. */
+export async function getPracticeAttempt(userId: string, attemptId: string) {
+  const db = await getDb();
+  const attempt = await db.collection<DbPracticeAttempt>(ATTEMPTS).findOne({ _id: objectId(attemptId, "attempt id"), userId });
+  if (!attempt) throw new HttpError(404, "Practice attempt not found");
+  const record = await storedPracticeGeneration(userId, attempt.generationId.toHexString());
+  const ordered = (await getPracticeGeneration(userId, record._id.toHexString())).questions;
+  const full = new Map((record.questions ?? []).map((question) => [question.id, question]));
+  return {
+    id: attempt._id.toHexString(),
+    generationId: record._id.toHexString(),
+    input: record.input,
+    title: record.plan?.title,
+    questions: ordered,
+    answers: attempt.answers,
+    score: attempt.score,
+    total: attempt.total,
+    feedback: attempt.feedback,
+    source: attempt.source,
+    model: attempt.model,
+    createdAt: attempt.createdAt.toISOString(),
+    review: ordered.map((question) => {
+      const stored = full.get(question.id);
+      const selected = attempt.answers[question.id];
+      return {
+        id: question.id,
+        selectedAnswer: selected,
+        correctAnswer: stored?.answer ?? -1,
+        correct: stored !== undefined && selected === stored.answer,
+        explanation: stored?.explanation ?? "",
+      };
+    }),
+  };
+}

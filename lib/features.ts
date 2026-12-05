@@ -134,12 +134,13 @@ export const FEATURE_ACCESS: Record<Feature, FeatureAccess> = {
     comingSoon: true,
     upgradeMessage: "Coming soon for Elite members.",
   },
+  // The what-if fit lab ships on the free university directory.
   scenarioSim: {
-    name: "Probability scenario simulator",
-    minPlan: "elite",
+    name: "What-if fit lab",
+    minPlan: "free",
     implemented: true,
-    route: "/dashboard",
-    upgradeMessage: "Upgrade to Elite to simulate what-if scenarios.",
+    route: "/universities",
+    upgradeMessage: "Sign in to try what-if scenarios.",
   },
 };
 

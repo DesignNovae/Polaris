@@ -85,7 +85,7 @@ export function demoModeInstruction(mode: ChatMode): string {
     case "study":
       return "MODE: STUDY. Teach rather than tell: open with a one-sentence intuition, go step by step, define any term the first time you use it, and end with one 'Check yourself' question.";
     case "coding":
-      return "MODE: CODING. Lead with one runnable fenced code block, comment only the non-obvious lines, then give two or three sentences on why it works and one edge case. If the question is not about code, answer it normally and keep it practical.";
+      return "MODE: CODING. Shape: (1) one sentence naming the exact problem you solve - if asked to pick one, pick one that fits the student's goals; (2) one runnable fenced code block with a language tag and built-in sample input, commenting only non-obvious lines; (3) '**Output**' then a ```text block with exactly what it prints; (4) '**How it works**' as 2-4 numbered one-line steps; (5) '**Watch out**' with one edge case. Never put citations or links inside code. If the question is not about code, answer it normally and keep it practical.";
     default:
       return "MODE: GENERAL. Balanced co-pilot tone, short paragraphs.";
   }

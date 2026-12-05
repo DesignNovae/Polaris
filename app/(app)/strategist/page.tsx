@@ -3,12 +3,18 @@ import { getProfile, getUserById } from "@/lib/db/collections";
 import { scoreProbability, profileToInputs } from "@/lib/ml/probability";
 import { StrategistClient, type GapRow } from "@/components/app/StrategistClient";
 import { getTargetBenchmark } from "@/lib/admissions/benchmarks";
+import { resolveAvatarUrl } from "@/lib/avatars/presets";
+import { planMeets } from "@/lib/features";
+import { StrategistLockedPage } from "@/components/app/StrategistLocked";
 
 export const metadata = { title: "Strategist" };
 export const dynamic = "force-dynamic";
 
 export default async function StrategistPage() {
   const user = await requireSession();
+  // The chat and its API are Pro/Elite; Free sees the honest upgrade page
+  // instead of a chat whose every message would be refused.
+  if (!planMeets(user.plan, "pro")) return <StrategistLockedPage />;
 
   const [profile, account] = await Promise.all([getProfile(user.id), getUserById(user.id)]);
   const inputs = profileToInputs(profile);
@@ -63,6 +69,7 @@ export default async function StrategistPage() {
     <StrategistClient
       studentName={name}
       initials={initials}
+      avatarUrl={resolveAvatarUrl(account?.avatarUrl, user.id)}
       grade={profile?.grade ?? ""}
       contextRows={contextRows}
       gapRows={gapRows}

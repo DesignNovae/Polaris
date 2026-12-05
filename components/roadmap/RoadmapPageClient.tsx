@@ -23,6 +23,7 @@ import { RoadmapWeekModal } from "./RoadmapWeekModal";
 import { TargetPortfolioEditor } from "./TargetPortfolioEditor";
 import { track } from "@/lib/analytics";
 import { PlanOrbit } from "./PlanOrbit";
+import { PlanActions, UnitRail } from "./RoadmapHeaderControls";
 
 export function RoadmapPageClient({
   defaultLevel, initialProfile = null, initialDoc, apiBase = "/api/roadmap/v2", demo = false,
@@ -44,7 +45,6 @@ export function RoadmapPageClient({
   // New plans open on their first schedule unit by default.
   const [activePhase, setActivePhase] = useState<number | null>(0);
   const [openWeek, setOpenWeek] = useState<RoadmapWeekLeaf | null>(null);
-  const timelineRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (initialDoc) {
@@ -244,91 +244,44 @@ export function RoadmapPageClient({
               )}
             </div>
           </div>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => setTargetsOpen(true)}
-              className="h-10 rounded-full px-4 text-[13px] font-medium text-ink-dim ring-1 ring-inset ring-polaris-500/20 transition-colors hover:bg-polaris-500/[0.07] hover:text-ink dark:ring-white/[0.12]"
-            >
-              Targets
-            </button>
-            <button
-              onClick={() => setAdaptOpen(true)}
-              className="group inline-flex h-10 items-center gap-2 rounded-full bg-polaris-600 px-5 text-[13px] font-semibold text-white shadow-[0_8px_20px_-10px_rgba(139,94,60,0.8)] transition-[background-color,transform] duration-200 hover:-translate-y-px hover:bg-polaris-700 active:translate-y-0"
-            >
-              <svg className="transition-transform duration-500 group-hover:rotate-90" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6.3 6.3l2.8 2.8M14.9 14.9l2.8 2.8M6.3 17.7l2.8-2.8M14.9 9.1l2.8-2.8" /></svg>
-              Adapt plan
-            </button>
-            <button
-              onClick={async () => {
-                if (!confirm("Start over with a new setup? Your current tree will be replaced.")) return;
-                if (!demo) await fetch(apiBase, { method: "DELETE" });
-                setDoc(null);
-              }}
-              className="h-10 rounded-full px-4 text-[13px] font-medium text-ink-dim ring-1 ring-inset ring-polaris-500/20 transition-colors hover:bg-polaris-500/[0.07] hover:text-ink dark:ring-white/[0.12]"
-              title="Re-run setup"
-            >
-              New setup
-            </button>
-          </div>
+          <PlanActions
+            onTargets={() => setTargetsOpen(true)}
+            onAdapt={() => setAdaptOpen(true)}
+            targetCount={doc.config.targets?.length ?? 0}
+            onReset={async () => {
+              if (!demo) await fetch(apiBase, { method: "DELETE" });
+              setDoc(null);
+            }}
+          />
         </div>
 
-        {/* Phase timeline: each unit shows its own progress line */}
-        <div className="relative mt-6">
-          <button type="button" onClick={() => timelineRef.current?.scrollBy({ left: -260, behavior: "smooth" })} className="absolute left-0 top-1/2 z-10 hidden h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-paper-card text-ink-muted shadow-card ring-1 ring-inset ring-polaris-500/15 transition-colors hover:text-ink sm:inline-flex" aria-label="Scroll timeline left">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="m15 18-6-6 6-6" /></svg>
-          </button>
-          <div ref={timelineRef} className="flex items-stretch gap-2 overflow-x-auto py-1 sm:px-10 [scrollbar-width:none]">
-          {doc.phases.map((p, i) => {
-            const phaseNodes = nodes.filter((n) => n.phase === i);
-            const phaseUnit = doc.schedule?.units[i];
-            const phaseTasks = nodes.flatMap((n) => n.tasks.filter((t) => (
-              phaseUnit?.yearIndex !== undefined ? t.yearIndex === phaseUnit.yearIndex : t.unitIndex === i
-            )));
-            const doneItems = phaseTasks.length > 0 ? phaseTasks.filter((t) => t.done).length : phaseNodes.filter((n) => n.status === "done").length;
-            const totalItems = phaseTasks.length > 0 ? phaseTasks.length : phaseNodes.length;
-            const phaseDone = totalItems > 0 && doneItems === totalItems;
-            const phaseActive = phaseNodes.some((n) => n.status === "current");
-            const isSelected = activePhase === i;
-            const status = phaseUnit?.detailState === "summary"
-              ? "Prepared"
-              : phaseUnit?.detailState === "deferred"
-                ? "Later"
-                : totalItems > 0 ? `${doneItems}/${totalItems}` : "";
-            const share = totalItems > 0 ? doneItems / totalItems : 0;
-            return (
-              <button
-                key={p}
-                onClick={() => setActivePhase(doc.config.timelineMode === "monthly" ? i : isSelected ? null : i)}
-                aria-pressed={isSelected}
-                className={cn(
-                  "group relative min-w-[132px] shrink-0 overflow-hidden rounded-2xl px-3.5 pb-3 pt-2.5 text-left ring-1 ring-inset transition-[background-color,box-shadow,transform] duration-200",
-                  isSelected
-                    ? "bg-ink text-paper ring-ink shadow-[0_10px_24px_-14px_rgba(44,24,16,0.7)]"
-                    : "bg-paper-card text-ink ring-polaris-500/15 hover:-translate-y-px hover:ring-polaris-500/30 dark:ring-white/[0.08]",
-                )}
-              >
-                <span className="flex items-center justify-between gap-3">
-                  <span className="text-[13px] font-semibold">
-                    {phaseDone && <span aria-hidden className="mr-1">✓</span>}{p}
-                  </span>
-                  {phaseActive && !isSelected && <span className="h-1.5 w-1.5 rounded-full bg-polaris-500" aria-label="In progress" />}
-                </span>
-                <span className={cn("mt-0.5 block text-[11.5px] tabular-nums", isSelected ? "text-paper/65" : "text-ink-muted")}>{status || "\u00a0"}</span>
-                <span aria-hidden className={cn("absolute inset-x-3.5 bottom-1.5 h-[3px] overflow-hidden rounded-full", isSelected ? "bg-paper/15" : "bg-polaris-500/15 dark:bg-white/[0.08]")}>
-                  <motion.span
-                    className={cn("block h-full rounded-full", phaseDone ? "bg-aurora-500" : "bg-gradient-to-r from-[#e2a771] to-[#8b5e3c]")}
-                    initial={{ width: 0 }}
-                    animate={{ width: `${Math.max(share * 100, share > 0 ? 6 : 0)}%` }}
-                    transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1], delay: 0.2 + i * 0.06 }}
-                  />
-                </span>
-              </button>
-            );
-          })}
-          </div>
-          <button type="button" onClick={() => timelineRef.current?.scrollBy({ left: 260, behavior: "smooth" })} className="absolute right-0 top-1/2 z-10 hidden h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-paper-card text-ink-muted shadow-card ring-1 ring-inset ring-polaris-500/15 transition-colors hover:text-ink sm:inline-flex" aria-label="Scroll timeline right">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="m9 18 6-6-6-6" /></svg>
-          </button>
+        {/* Schedule units: one slim rail, each unit carrying its own progress */}
+        <div className="mt-6">
+          <UnitRail
+            selected={activePhase}
+            onSelect={(i) => setActivePhase(doc.config.timelineMode === "monthly" ? i : activePhase === i ? null : i)}
+            units={doc.phases.map((p, i) => {
+              const phaseNodes = nodes.filter((n) => n.phase === i);
+              const phaseUnit = doc.schedule?.units[i];
+              const phaseTasks = nodes.flatMap((n) => n.tasks.filter((t) => (
+                phaseUnit?.yearIndex !== undefined ? t.yearIndex === phaseUnit.yearIndex : t.unitIndex === i
+              )));
+              const doneItems = phaseTasks.length > 0 ? phaseTasks.filter((t) => t.done).length : phaseNodes.filter((n) => n.status === "done").length;
+              const totalItems = phaseTasks.length > 0 ? phaseTasks.length : phaseNodes.length;
+              return {
+                key: `${p}-${i}`,
+                label: p,
+                status: phaseUnit?.detailState === "summary"
+                  ? "Prepared"
+                  : phaseUnit?.detailState === "deferred"
+                    ? "Later"
+                    : totalItems > 0 ? `${doneItems}/${totalItems}` : "",
+                share: totalItems > 0 ? doneItems / totalItems : 0,
+                done: totalItems > 0 && doneItems === totalItems,
+                live: phaseNodes.some((n) => n.status === "current"),
+              };
+            })}
+          />
         </div>
 
         {lastAdaptation && (
@@ -399,11 +352,14 @@ export function RoadmapPageClient({
             demo={demo}
             onClose={() => setAdaptOpen(false)}
             onDone={(next) => {
+              const changed = changedMissions(doc, next);
               setDoc(next);
               roadmapStore.setDoc(next);
               roadmapStore.emit("ROADMAP_REBALANCED", "Strategist re-planned the upcoming phases");
               setAdaptOpen(false);
-              setToast("Plan adapted - upcoming missions updated.");
+              setToast(changed === 0
+                ? "The Strategist kept your plan as it is - nothing needed to change."
+                : `Plan adapted - ${changed} upcoming mission${changed === 1 ? "" : "s"} rewritten.`);
             }}
           />
         )}
@@ -427,6 +383,16 @@ export function RoadmapPageClient({
   );
 }
 
+/** How many open missions a replan actually rewrote or added. */
+function changedMissions(before: RoadmapDoc, after: RoadmapDoc): number {
+  const old = new Map(before.branches.flatMap((b) => b.nodes).map((n) => [n.id, n]));
+  return after.branches.flatMap((b) => b.nodes).filter((n) => {
+    if (n.status === "done") return false;
+    const prev = old.get(n.id);
+    return !prev || prev.title !== n.title || prev.description !== n.description || prev.how !== n.how;
+  }).length;
+}
+
 /* ─── Adapt modal ─── */
 function AdaptModal({
   onClose, onDone, apiBase, demo,
@@ -444,11 +410,7 @@ function AdaptModal({
     setBusy(true);
     setErr(null);
     try {
-      if (demo) {
-        const current = roadmapStore.get().doc;
-        if (current) onDone({ ...current, updatedAt: new Date(), adaptations: [...current.adaptations, { id: crypto.randomUUID(), reason: reason.trim() || "Rebalanced around the highest-leverage unfinished work", at: new Date() }] });
-        return;
-      }
+      // The demo runs the same Strategist replan through its public route.
       const r = await fetch(`${apiBase}/adapt`, {
         method: "POST",
         headers: { "content-type": "application/json" },

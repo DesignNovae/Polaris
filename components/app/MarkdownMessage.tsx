@@ -11,6 +11,7 @@ import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import { cn } from "@/lib/cn";
 import { normalizeAIResponseMarkdown } from "@/lib/markdown/normalize";
+import { CodeBlock } from "./CodeBlock";
 
 export type CitationSource = {
   label: string;
@@ -84,7 +85,11 @@ function prepareMarkdown(
   sources: CitationSource[],
 ): { markdown: string; citations: Citation[] } {
   const citations: Citation[] = [];
-  const withCitationLinks = text.replace(CITE_RX, (_match, raw: string) => {
+  // Citations belong to prose. Inside code they would land as literal
+  // "[1](polaris-cite:1)" text, so code keeps none of them.
+  const segments = text.split(/(```[\s\S]*?(?:```|$)|`[^`\n]*`)/g);
+  const withCitationLinks = segments.map((segment, index) => (
+    index % 2 === 1 ? segment.replace(CITE_RX, "") : segment.replace(CITE_RX, (_match, raw: string) => {
     const value = raw.trim();
     const separator = value.indexOf("|");
     const rawLabel = separator >= 0 ? value.slice(0, separator).trim() : "";
@@ -102,7 +107,8 @@ function prepareMarkdown(
     });
 
     return `[${n}](${CITATION_PROTOCOL}${n})`;
-  });
+  })
+  )).join("");
 
   return {
     markdown: normalizeAIResponseMarkdown(withCitationLinks),
@@ -164,17 +170,15 @@ function markdownComponents(theme: Theme, citations: Citation[]): Components {
         )}
       />
     ),
-    pre: ({ node: _node, ...props }) => (
-      <pre
-        {...props}
-        className={cn(
-          "max-w-full overflow-x-auto rounded-lg p-3 font-mono text-[12.5px] leading-relaxed",
-          dark
-            ? "bg-white/[0.06] text-paper ring-1 ring-inset ring-white/[0.08]"
-            : "bg-paper-soft text-ink hairline",
-        )}
-      />
-    ),
+    pre: ({ node }) => {
+      const code = node?.children.find((child) => child.type === "element" && child.tagName === "code");
+      const classes = code && code.type === "element" ? code.properties?.className : undefined;
+      const language = (Array.isArray(classes) ? classes : [])
+        .map(String)
+        .find((name) => name.startsWith("language-"))
+        ?.slice("language-".length);
+      return <CodeBlock code={hastText(code)} language={language} dark={dark} />;
+    },
     code: ({ node: _node, className: codeClassName, children, ...props }) => {
       const block = Boolean(codeClassName?.includes("language-"))
         || String(children).includes("\n");
@@ -260,6 +264,14 @@ function markdownComponents(theme: Theme, citations: Citation[]): Components {
       <span className="italic opacity-70">{alt || "Image"}</span>
     ),
   };
+}
+
+/** Plain text of a parsed markdown node (a code block's source). */
+function hastText(node: unknown): string {
+  if (!node || typeof node !== "object") return "";
+  const n = node as { type?: string; value?: string; children?: unknown[] };
+  if (n.type === "text") return n.value ?? "";
+  return (n.children ?? []).map(hastText).join("");
 }
 
 function CitationChip({

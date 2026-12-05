@@ -228,15 +228,49 @@ export type GemmaVisionRequest = {
   apiKey?: string | null;
 };
 
-/** Audited multimodal entry point for Gemma 4 handwriting extraction. */
+/**
+ * Audited multimodal entry point (handwriting extraction).
+ *
+ * Gemma reads first. Hosted Gemma 4 often answers 503 "high demand" or
+ * stalls, and an image upload must not fail on that, so the free backup
+ * model (same key, also multimodal) reads it instead, with one short retry.
+ */
 export async function generateGemmaVisionText(
   request: GemmaVisionRequest,
 ): Promise<string | null> {
+  const backup = getBackupModelId();
+  const plan: Array<{ model: string; patience?: number }> = [
+    { model: getGemmaModelId(), patience: backup ? 20_000 : undefined },
+    ...(backup ? [{ model: backup }, { model: backup }] : []),
+  ];
+  for (let attempt = 0; ; attempt++) {
+    const step = plan[attempt];
+    const timer = step.patience ? patienceSignal(request.abortSignal, step.patience) : null;
+    try {
+      const text = await generateVisionOnce({ ...request, abortSignal: timer?.signal ?? request.abortSignal }, step.model);
+      if (text) recordAnsweringModel(step.model);
+      return text;
+    } catch (error) {
+      if (request.abortSignal?.aborted) throw error;
+      const tooSlow = !!timer && timer.signal.aborted;
+      if (attempt >= plan.length - 1) throw error;
+      // A non-transient Gemma error (unsupported input, bad request) is
+      // still worth one try on the other model; a backup failure that is not
+      // transient will only repeat, so stop there.
+      if (attempt > 0 && !tooSlow && !isTransientGemmaError(error)) throw error;
+      if (attempt > 0) await pause(700, request.abortSignal);
+    } finally {
+      timer?.settle();
+    }
+  }
+}
+
+async function generateVisionOnce(request: GemmaVisionRequest, model: string): Promise<string | null> {
   const client = gemmaClient(request.apiKey);
   if (!client) return null;
 
   const response = await client.models.generateContent({
-    model: getGemmaModelId(),
+    model,
     contents: [
       createPartFromBase64(request.imageBase64, request.mimeType),
       { text: request.prompt },

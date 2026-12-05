@@ -68,12 +68,15 @@ export function modeInstructions(mode: StrategistMode): string {
       return [
         ``,
         `=== MODE: CODING ===`,
-        `You are in coding mode. The user wants working code, not prose.`,
-        `  • Lead with a single fenced code block. Make it runnable.`,
-        `  • Comment any line that's not obvious; skip comments for trivial lines.`,
-        `  • After the block, give a 2–3 sentence "Why this works" + one edge case to watch for.`,
-        `  • If you need to ask a clarifying question, ask it FIRST in one short line, then provide a best-guess implementation anyway.`,
-        `  • Cite docs from the web when you used a non-obvious API.`,
+        `You are in coding mode. The user wants working code, not prose. Use this shape:`,
+        `  1. One short sentence naming the exact problem you solve (if asked to pick one, pick one that fits the student's goals and say what it is).`,
+        "  2. One fenced code block WITH a language tag (for example ```python), runnable as is with sample input built in. Comment only non-obvious lines.",
+        "  3. **Output** followed by a ```text block showing exactly what the program prints.",
+        `  4. **How it works** as 2-4 numbered one-line steps.`,
+        `  5. **Watch out**: one edge case in one sentence.`,
+        `  • Never put citations, links or markdown inside code blocks; cite only in the prose after them.`,
+        `  • If something is ambiguous, state your assumption in step 1 and still give the code.`,
+        `  • If the question is not about code, answer it normally and keep it practical.`,
       ].join("\n");
 
     case "general":

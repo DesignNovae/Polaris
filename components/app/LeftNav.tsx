@@ -195,14 +195,15 @@ function Item({ item, activeId, plan, basePath, small }: { item: NavItem; active
     <li>
       <Link
         href={item.id === "roadmap" && basePath ? basePath : `${basePath}/${item.id}`}
-        aria-disabled={locked}
-        onClick={e => locked && e.preventDefault()}
+        // A locked item still opens its page, which explains the plan it
+        // needs and offers the upgrade; the pill says so before the click.
+        title={locked ? `${item.label} is on ${item.minPlan === "elite" ? "Elite" : "Pro and Elite"}` : undefined}
         className={cn(
           "group w-full flex items-center gap-2.5 rounded-lg pl-2.5 pr-2 py-1.5 transition-colors text-left",
           active
             ? "bg-white/15 text-paper shadow-[inset_0_1px_0_rgba(255,255,255,0.10)]"
             : "text-paper/70 hover:bg-white/[0.06] hover:text-paper",
-          locked && "opacity-50 hover:bg-transparent hover:text-paper/70 cursor-not-allowed",
+          locked && !active && "text-paper/50",
         )}
       >
         <span className={active ? "text-polaris-300" : "text-paper/55 group-hover:text-paper/85"}>

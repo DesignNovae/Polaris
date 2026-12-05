@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Icon, Pill, Progress } from "@/components/app/ui";
 import { cn } from "@/lib/cn";
+import { VolumeControl, useExamVolume } from "@/components/exams/VolumeControl";
 import type { PublicExamItem, PublicExamSession } from "@/lib/exams/types";
 import { InterpreterPanel } from "@/components/interpreter/InterpreterPanel";
 import { InterpreterToggle } from "@/components/interpreter/InterpreterControls";
@@ -71,7 +72,10 @@ function Stimulus({ item, listening, played, active, anotherRecordingActive, pla
   if (item.stimulus.kind === "audio") {
     return (
       <div className="rounded-xl border border-nova-500/25 bg-nova-500/[0.05] p-4">
-        <div className="flex items-center gap-2 text-[11px] font-semibold text-ink"><Icon.play size={12} /> {item.stimulus.title}</div>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 text-[11px] font-semibold text-ink"><Icon.play size={12} /> {item.stimulus.title}</div>
+          <VolumeControl />
+        </div>
         <p className="mt-2 text-[10.5px] text-ink-muted">{item.stimulus.content}</p>
         <button
           type="button"
@@ -130,6 +134,11 @@ export function ExamRunner({ sessionId }: { sessionId: string }) {
   // Exam signing needs the live GPU worker; settings are shared with lessons, so gate on both.
   const examSigning = LIVE_SIGNING_ENABLED && interpreterSettings.enabled;
   const [audioElement, setAudioElement] = useState<HTMLAudioElement | null>(null);
+  // The student's volume applies to the recording as it plays.
+  const { effective: examVolume } = useExamVolume();
+  useEffect(() => {
+    if (audioElement) audioElement.volume = examVolume;
+  }, [audioElement, examVolume]);
   const [signingClock, setSigningClock] = useState<MediaElementClockSource | null>(null);
   const [preparingPlayback, setPreparingPlayback] = useState(false);
   const [signingJobId, setSigningJobId] = useState<string | null>(null);

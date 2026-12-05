@@ -18,6 +18,7 @@ import { TransactionsClient } from "@/components/app/TransactionsClient";
 import { LiveFamily } from "@/components/demo/LiveFamily";
 import { DemoSettingsClient } from "@/components/demo/DemoSettingsClient";
 import { toUniProfile } from "@/lib/admissions";
+import { DEMO_AVATAR_URL } from "@/lib/avatars/presets";
 import type { UniversityForModel } from "@/lib/ml/probability";
 import {
   DEMO_CONNECTIONS, DEMO_CONSULTANT_MATCHES, DEMO_TRANSACTIONS, DEMO_USER,
@@ -61,7 +62,7 @@ export default async function DemoSectionPage({ params }: { params: Promise<{ se
   if (section === "community") return <CommunityClient initialChannel="general" me={{ id: DEMO_USER.id, name: DEMO_USER.name, role: "student" }} demo />;
   if (section === "family") return <LiveFamily />;
   if (section === "bookings") return <BookingsClient initial={demoBookings()} demo basePath="/demo" />;
-  if (section === "strategist") return <StrategistClient studentName={DEMO_USER.name} initials={DEMO_USER.initials} grade={DEMO_USER.grade} contextRows={[{ k: "GPA", v: "3.80" }, { k: "Target", v: "Elite-tier · demo" }, { k: "Probability", v: "41% illustrative" }, { k: "Country", v: "Bangladesh" }]} gapRows={GAPS} benchmarkNote="Demo profile only. These values are illustrative; the signed-in Strategist derives references from the Polaris university dataset." eyebrow="Strategist · grounded · Elite-tier target" demo />;
+  if (section === "strategist") return <StrategistClient studentName={DEMO_USER.name} initials={DEMO_USER.initials} avatarUrl={DEMO_AVATAR_URL} grade={DEMO_USER.grade} contextRows={[{ k: "GPA", v: "3.80" }, { k: "Target", v: "Elite-tier · demo" }, { k: "Probability", v: "41% illustrative" }, { k: "Country", v: "Bangladesh" }]} gapRows={GAPS} benchmarkNote="Demo profile only. These values are illustrative; the signed-in Strategist derives references from the Polaris university dataset." eyebrow="Strategist · grounded · Elite-tier target" demo />;
   if (section === "transactions") return <div className="px-4 sm:px-6 lg:px-8 py-5 lg:py-7 max-w-[1000px] mx-auto"><Header eyebrow="Account" title="Transactions" blurb="Every payment with its live status, reference id, and printable receipt."/><TransactionsClient rows={DEMO_TRANSACTIONS} userName={DEMO_USER.name} userEmail={DEMO_USER.email}/></div>;
   if (section === "billing") return <div className="px-4 sm:px-6 lg:px-8 py-5 lg:py-7 max-w-[1080px] mx-auto"><Header eyebrow="Account" title="Billing & plan" blurb="The public demonstration has full Elite access and never asks judges for payment."/><BillingClient plan="elite" subscription={{ status: "active", planId: "elite", billingCycle: "yearly", startedAt: "2026-07-25", renewsAt: "2027-07-25", priceMinor: 0, currency: "BDT" }} methods={[]} lifetimeSpend={[]} succeededCount={0}/></div>;
   if (section === "settings") return <Suspense fallback={<div className="p-8 text-[13px] text-ink-muted">Loading settings...</div>}><DemoSettingsClient /></Suspense>;

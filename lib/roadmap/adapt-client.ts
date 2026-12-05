@@ -1,27 +1,16 @@
 import type { RoadmapDoc } from "@/lib/roadmap/types";
-import { roadmapStore } from "@/lib/roadmap/store";
-import { DEMO_ROADMAP_DOC } from "@/lib/demo/polaris";
 import { isDemoPath } from "@/lib/demo/request";
 
 /**
  * Ask Polaris to adapt the roadmap for a stated reason.
  *
- * Signed in, the server replans and saves. The public demo has no saved
- * roadmap, so it records the adaptation on the in-browser demo roadmap - the
- * same thing the demo roadmap page's own "Adapt plan" does - instead of
- * failing on a missing session.
+ * Signed in, the server replans and saves. The public demo runs the same
+ * replan on the demo student's roadmap and keeps the result in the browser.
  */
 export async function adaptRoadmap(reason: string): Promise<{ ok: true; doc: RoadmapDoc } | { ok: false; error: string }> {
-  if (isDemoPath()) {
-    const current = roadmapStore.get().doc ?? DEMO_ROADMAP_DOC;
-    const doc: RoadmapDoc = {
-      ...current,
-      updatedAt: new Date(),
-      adaptations: [...current.adaptations, { id: crypto.randomUUID(), reason, at: new Date() }],
-    };
-    return { ok: true, doc };
-  }
-  const response = await fetch("/api/roadmap/v2/adapt", {
+  // The demo runs the same Strategist replan through its public route.
+  const url = isDemoPath() ? "/api/demo/roadmap/adapt" : "/api/roadmap/v2/adapt";
+  const response = await fetch(url, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ reason }),

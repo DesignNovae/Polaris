@@ -12,7 +12,7 @@ export default async function AdminLayout({
 }) {
   const session = await getOptionalSession();
   if (!session) redirect("/signin?redirect_url=/admin");
-  if (session.role !== "admin") redirect("/dashboard");
+  if (session.role !== "admin") redirect("/roadmap");
 
   return (
     <main className="min-h-screen">

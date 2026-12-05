@@ -13,7 +13,7 @@
  * Persistence is REST: /api/chat/threads + /api/chat/threads/[id].
  */
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
 import {
   createDemoStrategistThread,
@@ -61,6 +61,7 @@ export function ChatHistoryRail({
 }: Props) {
   const [threads, setThreads] = useState<ThreadSummary[]>([]);
   const [loading, setLoading] = useState(!demo);
+  const loadTicket = useRef(0);
   const [search, setSearch] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draftTitle, setDraftTitle] = useState("");
@@ -71,15 +72,18 @@ export function ChatHistoryRail({
       setLoading(false);
       return;
     }
-    setLoading(true);
+    // Refreshes run in the background: the list on screen stays until the
+    // new one arrives (no "Loading…" flash), and only the newest answer of
+    // overlapping refreshes is applied.
+    const ticket = ++loadTicket.current;
     try {
       const res = await fetch("/api/chat/threads", { cache: "no-store" });
-      if (res.ok) {
+      if (res.ok && ticket === loadTicket.current) {
         const data = (await res.json()) as { threads: ThreadSummary[] };
-        setThreads(data.threads ?? []);
+        if (ticket === loadTicket.current) setThreads(data.threads ?? []);
       }
-    } finally {
-      setLoading(false);
+    } catch { /* keep the list we have */ } finally {
+      if (ticket === loadTicket.current) setLoading(false);
     }
   }, [demo]);
 

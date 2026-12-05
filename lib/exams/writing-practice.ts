@@ -210,3 +210,33 @@ export async function updateWritingFeedback(input: {
   );
   if (updated.matchedCount !== 1) throw new HttpError(404, "Submitted writing practice not found");
 }
+
+export type WritingAttemptSummary = {
+  id: string;
+  title: string;
+  difficulty: PracticeDifficulty;
+  wordCount: number;
+  minimumWords: number;
+  hasFeedback: boolean;
+  submittedAt: string;
+};
+
+/** Submitted IELTS writing practices, newest first. */
+export async function listWritingAttempts(userId: string, limit = 30): Promise<WritingAttemptSummary[]> {
+  await ensureIndexes();
+  const db = await getDb();
+  const rows = await db.collection<DbWritingPractice>(WRITING_PRACTICES)
+    .find({ userId, status: "submitted" }, { projection: { response: 0 } })
+    .sort({ updatedAt: -1 })
+    .limit(Math.min(100, Math.max(1, limit)))
+    .toArray();
+  return rows.map((row) => ({
+    id: row._id.toHexString(),
+    title: row.task?.title || "IELTS Writing Task 2",
+    difficulty: row.difficulty,
+    wordCount: row.wordCount ?? 0,
+    minimumWords: row.task?.minimumWords ?? 250,
+    hasFeedback: Boolean(row.feedback),
+    submittedAt: (row.submittedAt ?? row.updatedAt).toISOString(),
+  }));
+}

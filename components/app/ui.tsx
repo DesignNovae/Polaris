@@ -166,7 +166,13 @@ export function RingMini({ value, size = 36, stroke = 3, tone = "polaris", label
 }
 
 type AvatarColor = "polaris" | "nova" | "aurora" | "ink";
-export function Avatar({ initials, color, tone, size = 32, ring }: { initials: string; color?: AvatarColor; tone?: AvatarColor; size?: number; ring?: boolean }) {
+export function Avatar({ initials, color, tone, size = 32, ring, src }: { initials: string; color?: AvatarColor; tone?: AvatarColor; size?: number; ring?: boolean; src?: string }) {
+  if (src) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img src={src} alt="" width={size} height={size} className={cn("shrink-0 rounded-full object-cover", ring && "ring-2 ring-paper")} style={{ width: size, height: size }} />
+    );
+  }
   const map: Record<AvatarColor, string> = {
     polaris: "bg-polaris-500 text-white",
     nova: "bg-nova-500 text-white",

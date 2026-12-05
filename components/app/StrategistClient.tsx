@@ -27,6 +27,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { gemmaHeaders, getBrowserKnowledgeNotes } from "@/lib/gemma/browser-key";
 import type { StrategistChunk } from "@/lib/strategist/schemas";
 import { Card, Pill, Tag, Avatar, Icon } from "./ui";
+import { useLiveAvatar } from "@/lib/avatars/live";
 import { QuotaModal, readErrorMessage, resetHintFrom, type QuotaState } from "./QuotaModal";
 import { roadmapStore, strategistContextPayload } from "@/lib/roadmap/store";
 import { ChatComposer, ChatTurn, PolarisGlyph, SpeedPicker, ThinkingRow } from "./strategist/chat-ui";
@@ -97,10 +98,12 @@ const ACTIVE_THREAD_KEY = "polaris.chat.activeThread";
 const DRAFT_KEY = "polaris.strategist.draft";
 
 export function StrategistClient({
-  studentName, initials, grade, contextRows, gapRows, eyebrow, benchmarkNote, demo = false,
+  studentName, initials, avatarUrl, grade, contextRows, gapRows, eyebrow, benchmarkNote, demo = false,
 }: {
   studentName: string;
   initials: string;
+  /** The student's picture as the server knows it; live changes win. */
+  avatarUrl?: string;
   grade: string;
   contextRows: CtxRow[];
   gapRows: GapRow[];
@@ -159,6 +162,15 @@ export function StrategistClient({
   // The first sync run happens before the restore lands; writing then would
   // overwrite the shared key (and point the side chat at the wrong thread).
   const restoredRef = useRef(false);
+  // Messages of every conversation opened in this visit, so switching back
+  // is instant; the server copy still refreshes in the background.
+  const threadCache = useRef(new Map<string, Msg[]>());
+  // A conversation this page just created already has its messages on
+  // screen (and a reply streaming into them): never reload it over them.
+  const ownThreadRef = useRef<string | null>(null);
+  // The reply in flight, so switching conversation can stop it cleanly.
+  const inflight = useRef<AbortController | null>(null);
+  const [threadLoading, setThreadLoading] = useState(false);
 
   // Restore the thread shared with the right-rail chat, and pick up any
   // one-shot draft handed off from a weekly task ("Ask Strategist for help").
@@ -359,24 +371,48 @@ export function StrategistClient({
       }]);
       return;
     }
+    if (ownThreadRef.current === threadId) return;
+    const cached = threadCache.current.get(threadId);
+    if (cached) setMessages(cached);
+    setThreadLoading(!cached);
     let cancelled = false;
-    fetch(`/api/chat/threads/${threadId}/messages`)
+    fetch(`/api/chat/threads/${threadId}/messages`, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
-        if (cancelled || !d?.messages) return;
+        if (cancelled) return;
+        setThreadLoading(false);
+        if (!d?.messages) return;
         const loaded: Msg[] = d.messages.map((m: { id: string; role: "user" | "assistant"; text: string; sources?: WebSource[] }) => ({
           id: m.id,
           role: m.role === "user" ? "user" : "agent",
           text: m.text,
           sources: m.sources ?? [],
         }));
-        setMessages(loaded.length ? loaded : [{
-          id: "seed", role: "agent", text: "Loaded an empty conversation. Ask me anything.", sources: [],
-        }]);
+        if (loaded.length) {
+          threadCache.current.set(threadId, loaded);
+          setMessages(loaded);
+        } else if (!cached) {
+          setMessages([{ id: "seed", role: "agent", text: "", sources: [], gap: true }]);
+        }
       })
-      .catch(() => { /* ignore */ });
+      .catch(() => { if (!cancelled) setThreadLoading(false); });
     return () => { cancelled = true; };
   }, [threadId, demo]);
+
+  // Remember the open conversation's messages for instant switching back.
+  useEffect(() => {
+    if (demo || !threadId || !messages.some((m) => m.role === "user")) return;
+    threadCache.current.set(threadId, messages);
+  }, [messages, threadId, demo]);
+
+  // Open a conversation from the list. A reply still streaming belongs to
+  // the conversation it was asked in, so it stops instead of spilling over.
+  const openThread = useCallback((id: string) => {
+    if (id === threadId) return;
+    inflight.current?.abort();
+    ownThreadRef.current = null;
+    setThreadId(id);
+  }, [threadId]);
 
   // Create or reuse a thread for the current send.
   const ensureThread = useCallback(async (firstUserText: string): Promise<string | null> => {
@@ -398,6 +434,7 @@ export function StrategistClient({
       const d = await res.json();
       const id = d?.thread?.id as string | undefined;
       if (id) {
+        ownThreadRef.current = id;
         setThreadId(id);
         setThreadsReloadKey((k) => k + 1);
         return id;
@@ -433,6 +470,8 @@ export function StrategistClient({
   }, [demo, mode]);
 
   function startNewChat(nextThreadId?: string) {
+    inflight.current?.abort();
+    ownThreadRef.current = null;
     setThreadId(nextThreadId ?? null);
     setInput("");
     setStreaming(false);
@@ -491,6 +530,10 @@ export function StrategistClient({
     setThinking(null);
     setRouteInfo(null);
 
+    const controller = new AbortController();
+    inflight.current?.abort();
+    inflight.current = controller;
+
     // Ensure a thread exists + persist the user turn (fire-and-forget).
     const tid = await ensureThread(text);
     if (tid) void persistMessage(tid, "user", text, { mode });
@@ -504,6 +547,7 @@ export function StrategistClient({
         setThinking(routeMode === "reasoning" || routeMode === "advanced" ? "Thinking it through…" : "Consulting Polaris…");
         const response = await fetch("/api/demo/strategist", {
           method: "POST",
+          signal: controller.signal,
           headers: { "content-type": "application/json", ...gemmaHeaders() },
           body: JSON.stringify({ message: text, history: recentTurns(messagesRef.current), section: "strategist", roadmapSummary: JSON.stringify(strategistContextPayload(roadmapStore.get())), knowledgeNotes: getBrowserKnowledgeNotes(), mode, routeMode }),
         });
@@ -542,6 +586,7 @@ export function StrategistClient({
 
       const res = await fetch("/api/strategist", {
         method: "POST",
+        signal: controller.signal,
         headers: { "Content-Type": "application/json", ...gemmaHeaders() },
         body: JSON.stringify(body),
       });
@@ -639,8 +684,11 @@ export function StrategistClient({
         });
       }
     } catch {
-      setMessages((m) => patchLast(m, (msg) => ({ ...msg, text: "The Strategist disconnected. Try a suggestion to retry." })));
+      // Stopped on purpose (another conversation was opened): leave quietly.
+      if (controller.signal.aborted) return;
+      setMessages((m) => patchLast(m, (msg) => ({ ...msg, text: msg.text || "The Strategist disconnected. Ask again to retry." })));
     } finally {
+      if (inflight.current === controller) inflight.current = null;
       setStreaming(false);
       setThinking(null);
     }
@@ -670,7 +718,7 @@ export function StrategistClient({
       {bp !== "mobile" ? (
         <ChatHistoryRail
           activeId={threadId}
-          onSelect={(id) => setThreadId(id)}
+          onSelect={openThread}
           onNew={startNewChat}
           collapsed={railCollapsed}
           onToggleCollapse={toggleRailCollapsed}
@@ -699,7 +747,7 @@ export function StrategistClient({
           >
             <ChatHistoryRail
               activeId={threadId}
-              onSelect={(id) => { setThreadId(id); setMobileChatsOpen(false); }}
+              onSelect={(id) => { openThread(id); setMobileChatsOpen(false); }}
               onNew={(id) => { startNewChat(id); setMobileChatsOpen(false); }}
               collapsed={false}
               onToggleCollapse={() => setMobileChatsOpen(false)}
@@ -742,6 +790,7 @@ export function StrategistClient({
               studentName={studentName}
               grade={grade}
               initials={initials}
+              avatarUrl={avatarUrl}
               contextRows={contextRows}
               gapRows={gapRows}
               benchmarkNote={benchmarkNote}
@@ -761,7 +810,16 @@ export function StrategistClient({
 
         {/* Messages, or the welcome when the chat is fresh */}
         <div ref={scroller} className="polaris-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain">
-          {!hasConversation ? (
+          {threadLoading && !hasConversation ? (
+            <div className="mx-auto w-full max-w-[720px] space-y-6 px-5 py-8 sm:px-8" aria-busy="true" aria-label="Opening conversation">
+              <div className="ml-auto h-9 w-48 animate-pulse rounded-2xl bg-polaris-500/[0.08] dark:bg-white/[0.06]" />
+              <div className="space-y-2.5">
+                <div className="h-3.5 w-[85%] animate-pulse rounded-full bg-polaris-500/[0.08] dark:bg-white/[0.06]" />
+                <div className="h-3.5 w-[70%] animate-pulse rounded-full bg-polaris-500/[0.08] dark:bg-white/[0.06]" />
+                <div className="h-3.5 w-[78%] animate-pulse rounded-full bg-polaris-500/[0.08] dark:bg-white/[0.06]" />
+              </div>
+            </div>
+          ) : !hasConversation ? (
             <div className="mx-auto flex min-h-full w-full max-w-[720px] flex-col justify-center px-5 pb-10 pt-6 sm:px-8">
               <PolarisGlyph size={44} />
               <h2 className="mt-5 text-balance font-serif text-[clamp(26px,3.2vw,34px)] font-bold leading-[1.15] tracking-[-0.02em] text-ink">
@@ -850,17 +908,19 @@ const GRADE_LABELS: Record<string, string> = {
  * the numbers the Strategist reads, and how they compare with admits.
  */
 function ProfileMenu({
-  studentName, grade, initials, contextRows, gapRows, benchmarkNote,
+  studentName, grade, initials, avatarUrl, contextRows, gapRows, benchmarkNote,
 }: {
   studentName: string;
   grade: string;
   initials: string;
+  avatarUrl?: string;
   contextRows: CtxRow[];
   gapRows: GapRow[];
   benchmarkNote?: string;
 }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
+  const photo = useLiveAvatar(avatarUrl);
   useEffect(() => {
     if (!open) return;
     const onDown = (e: PointerEvent) => { if (!root.current?.contains(e.target as Node)) setOpen(false); };
@@ -881,7 +941,7 @@ function ProfileMenu({
           open && "bg-polaris-500/[0.08] text-ink",
         )}
       >
-        <Avatar initials={initials} size={26} />
+        <Avatar initials={initials} src={photo} size={26} />
         <span className="hidden sm:inline">Your profile</span>
         <svg className={cn("transition-transform duration-200", open && "rotate-180")} width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><path d="m6 9 6 6 6-6" /></svg>
       </button>
@@ -892,7 +952,7 @@ function ProfileMenu({
           className="absolute right-0 top-[calc(100%+8px)] z-40 w-[min(440px,calc(100vw-24px))] origin-top-right animate-fadeUp rounded-2xl border border-polaris-500/15 bg-paper-card p-4 shadow-[0_22px_48px_-18px_rgba(44,24,16,0.4)] dark:border-white/[0.12]"
         >
           <div className="flex items-center gap-3">
-            <Avatar initials={initials} size={36} />
+            <Avatar initials={initials} src={photo} size={36} ring />
             <div className="min-w-0 flex-1">
               <div className="truncate text-[14.5px] font-semibold text-ink">{studentName}</div>
               <div className="text-[12.5px] text-ink-muted">{GRADE_LABELS[grade] ?? grade}</div>

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { motion } from "framer-motion";
-import { Btn, Card, Icon, Pill, Progress, RingMini, Tag } from "@/components/app/ui";
+import { Btn, Card, Icon, Pill, Progress, Tag } from "@/components/app/ui";
 import { MarkdownMessage } from "@/components/app/MarkdownMessage";
 import type { PracticeReviewItem, PublicPracticeQuestion, WritingTask } from "@/lib/action-lab/types";
 import { gemmaHeaders } from "@/lib/gemma/browser-key";
@@ -18,6 +18,8 @@ import { registerVerbatimScript, clearVerbatimScript } from "@/lib/interpreter/b
 import { SpeechClockSource } from "@/lib/interpreter/synchronization/clocks/SpeechClockSource";
 import type { PlaybackClockSource } from "@/lib/interpreter/synchronization/clocks/types";
 import { PremiumSelect } from "@/components/ui/PremiumSelect";
+import { VolumeControl, useExamVolume } from "@/components/exams/VolumeControl";
+import { PracticeResult, PracticeHistory, type PracticeHistoryOpen } from "@/components/app/PracticeResult";
 
 type Lang = "en" | "bn";
 type Trace = {
@@ -207,6 +209,14 @@ function ListeningExamPlayer({ script, questionId, lang }: { script: string; que
   const [viseme, setViseme] = useState<Viseme>("rest");
   const words = useMemo(() => script.split(/\s+/).filter(Boolean), [script]);
   const frames = useMemo(() => buildSpeechFrames(script), [script]);
+  // Accessibility aids stay folded away until a student asks for them (or
+  // already turned the interpreter on, which is remembered).
+  const [aidsOpen, setAidsOpen] = useState(false);
+  // Where the voice is in the script, so a volume change can carry on from
+  // the same word (browsers fix an utterance's volume when it starts).
+  const spokenCharRef = useRef(0);
+  const { effective: volume } = useExamVolume();
+  const volumeRef = useRef(volume);
 
   // Sign language interpreter. A listening exam is inaccessible by construction
   // to a Deaf or hard-of-hearing student, so this is the surface where the
@@ -283,6 +293,65 @@ function ListeningExamPlayer({ script, questionId, lang }: { script: string; que
     };
   }, [questionId, script]);
 
+  const speakFrom = (offset: number, fresh: boolean) => {
+    const utterance = new SpeechSynthesisUtterance(script.slice(offset));
+    const voices = window.speechSynthesis.getVoices();
+    utterance.voice = voices.find((voice) => /^en-GB/i.test(voice.lang))
+      ?? voices.find((voice) => /^en/i.test(voice.lang))
+      ?? null;
+    utterance.lang = utterance.voice?.lang || "en-GB";
+    utterance.rate = 0.92;
+    utterance.pitch = 1;
+    utterance.volume = volumeRef.current;
+    const current = () => utteranceRef.current === utterance;
+    utterance.onstart = () => {
+      if (!current()) return;
+      setState("playing");
+      startVisual();
+      if (fresh) clockRef.current?.onStart();
+    };
+    utterance.onboundary = (event) => {
+      if (!current() || typeof event.charIndex !== "number") return;
+      const at = offset + event.charIndex;
+      spokenCharRef.current = at;
+      // The only real observation of where the voice actually is. The interpreter
+      // re-anchors on it rather than running an independent timer.
+      clockRef.current?.onBoundary(at);
+      const alignedIndex = frames.findIndex((frame) => frame.charStart >= at);
+      if (alignedIndex >= 0 && Math.abs(alignedIndex - visualFrameIndexRef.current) > 2) {
+        visualFrameIndexRef.current = alignedIndex;
+      }
+    };
+    utterance.onend = () => { if (!current()) return; stopVisual(); setViseme("rest"); setProgress(100); setState("finished"); clockRef.current?.onEnd(); };
+    utterance.onerror = () => {
+      if (!current()) return;
+      stopVisual();
+      if (lipReading) {
+        setState("playing");
+        startVisual();
+      } else {
+        setState("error");
+        setProgress(0);
+      }
+    };
+    utteranceRef.current = utterance;
+    window.speechSynthesis.speak(utterance);
+  };
+
+  // A new volume while the voice is speaking: continue from the current word.
+  useEffect(() => {
+    volumeRef.current = volume;
+    if (state !== "playing" || !("speechSynthesis" in window) || !utteranceRef.current) return;
+    const timer = setTimeout(() => {
+      utteranceRef.current = null; // the cancelled utterance's events are ignored
+      window.speechSynthesis.cancel();
+      const resumeAt = script.lastIndexOf(" ", spokenCharRef.current) + 1;
+      speakFrom(Math.max(0, resumeAt), false);
+    }, 250);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [volume]);
+
   const play = () => {
     if (state === "finished") return;
     if (state === "paused") {
@@ -301,38 +370,8 @@ function ListeningExamPlayer({ script, questionId, lang }: { script: string; que
       return;
     }
     window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(script);
-    const voices = window.speechSynthesis.getVoices();
-    utterance.voice = voices.find((voice) => /^en-GB/i.test(voice.lang))
-      ?? voices.find((voice) => /^en/i.test(voice.lang))
-      ?? null;
-    utterance.lang = utterance.voice?.lang || "en-GB";
-    utterance.rate = 0.92;
-    utterance.pitch = 1;
-    utterance.onstart = () => { setState("playing"); startVisual(); clockRef.current?.onStart(); };
-    utterance.onboundary = (event) => {
-      if (typeof event.charIndex !== "number") return;
-      // The only real observation of where the voice actually is. The interpreter
-      // re-anchors on it rather than running an independent timer.
-      clockRef.current?.onBoundary(event.charIndex);
-      const alignedIndex = frames.findIndex((frame) => frame.charStart >= event.charIndex);
-      if (alignedIndex >= 0 && Math.abs(alignedIndex - visualFrameIndexRef.current) > 2) {
-        visualFrameIndexRef.current = alignedIndex;
-      }
-    };
-    utterance.onend = () => { stopVisual(); setViseme("rest"); setProgress(100); setState("finished"); clockRef.current?.onEnd(); };
-    utterance.onerror = () => {
-      stopVisual();
-      if (lipReading) {
-        setState("playing");
-        startVisual();
-      } else {
-        setState("error");
-        setProgress(0);
-      }
-    };
-    utteranceRef.current = utterance;
-    window.speechSynthesis.speak(utterance);
+    spokenCharRef.current = 0;
+    speakFrom(0, true);
   };
 
   const pause = () => {
@@ -360,6 +399,7 @@ function ListeningExamPlayer({ script, questionId, lang }: { script: string; que
 
   return (
     <div className="mt-6 overflow-hidden rounded-2xl border border-nova-500/25 bg-nova-500/[0.06]">
+      {(aidsOpen || interpreterSettings.enabled || lipReading) && (
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ink-faint/10 px-4 py-3">
         <div>
           <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-ink-muted">{bn ? "অ্যাক্সেসিবিলিটি" : "Accessibility"}</p>
@@ -382,6 +422,7 @@ function ListeningExamPlayer({ script, questionId, lang }: { script: string; que
           </button>
         </div>
       </div>
+      )}
 
       {/* The panel returns null when the interpreter is off, so the toggle above
           is the only thing that decides whether this block exists. */}
@@ -476,14 +517,31 @@ function ListeningExamPlayer({ script, questionId, lang }: { script: string; que
           <span className="text-[15px]">{state === "playing" ? "Ⅱ" : "▶"}</span>
         </button>
         <div className="min-w-0 flex-1">
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
             <span className="text-[12px] font-semibold text-ink">{status}</span>
-            <span className="rounded-full border border-ink-faint/20 px-2 py-0.5 text-[9.5px] font-semibold uppercase tracking-wider text-ink-muted">{bn ? "একবার" : "One play"}</span>
+            <div className="flex items-center gap-2">
+              <VolumeControl compact />
+              <span className="rounded-full border border-ink-faint/20 px-2 py-0.5 text-[9.5px] font-semibold uppercase tracking-wider text-ink-muted">{bn ? "একবার" : "One play"}</span>
+            </div>
           </div>
           <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-ink/10 dark:bg-white/10">
             <div className="h-full rounded-full bg-nova-500 transition-[width] duration-300" style={{ width: `${progress}%` }} />
           </div>
-          <p className="mt-2 text-[10.5px] text-ink-muted">{bn ? "স্ট্যান্ডার্ড মোডে ট্রান্সক্রিপ্ট লুকানো থাকে এবং রেকর্ডিং একবার চলে। প্রয়োজন হলে লিপ-রিডিং সংস্করণ চালু করুন।" : "Standard mode hides the transcript and plays once. Activate the lip-reading version when an accessibility aid is needed."}</p>
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+            <p className="text-[10.5px] text-ink-muted">{bn ? "ট্রান্সক্রিপ্ট লুকানো থাকে এবং রেকর্ডিং একবার চলে।" : "The transcript stays hidden and the recording plays once."}</p>
+            {!interpreterSettings.enabled && !lipReading && (
+              <button
+                type="button"
+                onClick={() => setAidsOpen((open) => !open)}
+                aria-expanded={aidsOpen}
+                className="inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-[10.5px] font-semibold text-ink-dim transition-colors hover:bg-polaris-500/[0.08] hover:text-ink"
+              >
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><circle cx="12" cy="4.5" r="1.8" /><path d="M5 8.5h14M12 8.5v5.5M9 21l3-7 3 7" /></svg>
+                {bn ? "অ্যাক্সেসিবিলিটি সহায়তা" : "Accessibility aids"}
+                <svg className={cn("transition-transform", aidsOpen && "rotate-180")} width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden><path d="m6 9 6 6 6-6" /></svg>
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </div>
@@ -542,6 +600,8 @@ export function AIPracticeStudio({ lang }: { lang: Lang }) {
   const [practiceStatus, setPracticeStatus] = useState<PracticeGenerationPayload["status"]>();
   const [practiceProgress, setPracticeProgress] = useState({ generated: 0, target: 0 });
   const generationRunRef = useRef(0);
+  const [historyKey, setHistoryKey] = useState(0);
+  const [attemptMeta, setAttemptMeta] = useState<{ title?: string; createdAt?: string }>({});
 
   const applyPracticePayload = useCallback((payload: PracticeGenerationPayload, runId?: number) => {
     if (runId !== undefined && generationRunRef.current !== runId) return;
@@ -556,6 +616,34 @@ export function AIPracticeStudio({ lang }: { lang: Lang }) {
       return [...payload.questions.map((item) => merged.get(item.id)!), ...current.filter((item) => !incomingIds.has(item.id))];
     });
     setTrace({ source: payload.source, model: payload.model, generationId: payload.id });
+  }, []);
+
+  // Reopen a saved IELTS writing practice (from the URL or the history list).
+  const loadWriting = useCallback((practiceId: string) => {
+    setExam("IELTS");
+    setSection("Writing");
+    setFinished(false);
+    setRestoring(true);
+    setError("");
+    writingPracticeRequest<WritingPracticePayload>(practiceId, "GET")
+      .then((body) => {
+        setWritingPracticeId(body.id);
+        setWritingTask(body.task);
+        setDifficulty(body.task.difficulty);
+        setWritingResponse(body.response);
+        writingLastSavedRef.current = body.response;
+        writingRevisionRef.current = body.revision;
+        setWritingExpiresAt(body.expiresAt);
+        setWritingSeconds(body.remainingSeconds);
+        setWritingRunning(body.status === "in_progress" && body.remainingSeconds > 0);
+        setWritingSubmitted(body.status === "submitted");
+        setWritingFeedback(body.feedback || "");
+        setTrace(body.status === "submitted" && !body.feedback
+          ? { source: "deterministic-fallback", model: "none", activity: "writing-submission", attemptId: body.id }
+          : { source: body.feedbackSource || body.source, model: body.feedbackModel || body.model, activity: body.feedback ? "writing-feedback" : "generation", ...(body.feedback ? { attemptId: body.id } : { generationId: body.id }) });
+      })
+      .catch((cause) => setError(cause instanceof Error ? cause.message : "The saved writing practice could not be loaded."))
+      .finally(() => setRestoring(false));
   }, []);
 
   useEffect(() => {
@@ -577,28 +665,7 @@ export function AIPracticeStudio({ lang }: { lang: Lang }) {
     setTargetSkill(requestedSkill.slice(0, 100));
     setSourceSessionId(requestedSource);
     if (requestedWriting) {
-      setExam("IELTS");
-      setSection("Writing");
-      setRestoring(true);
-      writingPracticeRequest<WritingPracticePayload>(requestedWriting, "GET")
-        .then((body) => {
-          setWritingPracticeId(body.id);
-          setWritingTask(body.task);
-          setDifficulty(body.task.difficulty);
-          setWritingResponse(body.response);
-          writingLastSavedRef.current = body.response;
-          writingRevisionRef.current = body.revision;
-          setWritingExpiresAt(body.expiresAt);
-          setWritingSeconds(body.remainingSeconds);
-          setWritingRunning(body.status === "in_progress" && body.remainingSeconds > 0);
-          setWritingSubmitted(body.status === "submitted");
-          setWritingFeedback(body.feedback || "");
-          setTrace(body.status === "submitted" && !body.feedback
-            ? { source: "deterministic-fallback", model: "none", activity: "writing-submission", attemptId: body.id }
-            : { source: body.feedbackSource || body.source, model: body.feedbackModel || body.model, activity: body.feedback ? "writing-feedback" : "generation", ...(body.feedback ? { attemptId: body.id } : { generationId: body.id }) });
-        })
-        .catch((cause) => setError(cause instanceof Error ? cause.message : "The saved writing practice could not be loaded."))
-        .finally(() => setRestoring(false));
+      loadWriting(requestedWriting);
       return;
     }
     if (!requestedGeneration) return;
@@ -620,7 +687,7 @@ export function AIPracticeStudio({ lang }: { lang: Lang }) {
       })
       .catch((cause) => setError(cause instanceof Error ? cause.message : "The saved practice set could not be loaded."))
       .finally(() => setRestoring(false));
-  }, [applyPracticePayload, lang]);
+  }, [applyPracticePayload, lang, loadWriting]);
 
   const question = questions[index];
   const score = gradedScore ?? 0;
@@ -723,7 +790,8 @@ export function AIPracticeStudio({ lang }: { lang: Lang }) {
     window.history.replaceState(null, "", `${url.pathname}${url.search}#exam`);
   };
 
-  const generate = async () => {
+  const generate = async (skillOverride?: string) => {
+    const skill = (skillOverride ?? targetSkill).trim();
     setObjectiveBusy(writing ? null : "generate");
     setWritingBusy(writing ? "generate" : null);
     setBusy(true);
@@ -765,7 +833,7 @@ export function AIPracticeStudio({ lang }: { lang: Lang }) {
         exam,
         section,
         difficulty,
-        targetSkill: targetSkill.trim() || undefined,
+        targetSkill: skill || undefined,
         sourceSessionId,
       }, lang);
       applyPracticePayload(result, runId);
@@ -843,6 +911,8 @@ export function AIPracticeStudio({ lang }: { lang: Lang }) {
       setGradedScore(result.score);
       setReview(result.review);
       setAttemptId(result.attemptId);
+      setAttemptMeta({ title: practicePlan?.title, createdAt: new Date().toISOString() });
+      setHistoryKey((key) => key + 1);
       setFinished(true);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : (bn ? "উত্তর যাচাই করা যায়নি।" : "Answers could not be graded."));
@@ -915,58 +985,82 @@ export function AIPracticeStudio({ lang }: { lang: Lang }) {
     void submitWriting(true);
   }, [submitWriting, writingExpiresAt, writingPracticeId, writingRunning, writingSeconds, writingSubmitted, writingTask]);
 
+  // Reopen any saved attempt from the history list.
+  const openAttempt = async (target: PracticeHistoryOpen) => {
+    if (target.kind === "writing") {
+      loadWriting(target.id);
+      const url = new URL(window.location.href);
+      url.searchParams.set("practice", "1");
+      url.searchParams.set("writing", target.id);
+      url.searchParams.delete("generation");
+      window.history.replaceState(null, "", `${url.pathname}${url.search}#exam`);
+      return;
+    }
+    setRestoring(true);
+    setError("");
+    try {
+      const response = await fetch(`/api/exams/practice/attempts/${target.id}`, { cache: "no-store" });
+      const body = await response.json() as {
+        id: string; generationId: string; input: PracticeGenerationPayload["input"]; title?: string;
+        questions: PublicPracticeQuestion[]; answers: Record<string, number>; review: PracticeReviewItem[];
+        score: number; feedback: string; source: Trace["source"]; model: string; createdAt: string; error?: string;
+      };
+      if (!response.ok) throw new Error(body.error || "This attempt could not be opened.");
+      generationRunRef.current += 1;
+      resetWriting();
+      setExam(body.input.exam);
+      setSection(body.input.section);
+      setDifficulty(body.input.difficulty);
+      setTargetSkill(body.input.targetSkill || "");
+      setQuestions(body.questions);
+      setAnswers(body.answers);
+      setReview(body.review);
+      setGradedScore(body.score);
+      setFeedback(body.feedback);
+      setGenerationId(body.generationId);
+      setAttemptId(body.id);
+      setPracticeStatus("complete");
+      setPracticeProgress({ generated: body.questions.length, target: body.questions.length });
+      setTrace({ source: body.source, model: body.model, attemptId: body.id, generationId: body.generationId });
+      setAttemptMeta({ title: body.title, createdAt: body.createdAt });
+      setIndex(0);
+      setFinished(true);
+      document.getElementById("exam")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "This attempt could not be opened.");
+    } finally {
+      setRestoring(false);
+    }
+  };
+
   if (finished) {
     return (
-      <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(250px,0.72fr)_minmax(0,1.28fr)]">
-        <Card className="flex min-w-0 flex-col border border-aurora-500/20 bg-aurora-500/[0.05] p-6 text-center">
-          <RingMini value={Math.round((score / questions.length) * 100)} size={94} stroke={7} tone="aurora" label={<span className="text-[17px] font-bold">{score}/{questions.length}</span>} />
-          <h2 className="mt-4 font-serif text-[24px] font-bold text-ink">{bn ? "অনুশীলনের ফলাফল" : "Practice result"}</h2>
-          <p className="mt-2 text-[11.5px] text-ink-muted">{exam} · {section} · {difficulty}</p>
-          <div className="mt-5 flex w-full flex-col gap-2">
-            <Btn className="w-full justify-center" variant="outline" onClick={() => { setFinished(false); setAnswers({}); setIndex(0); setGradedScore(null); setReview([]); }}>{bn ? "আরেকবার চেষ্টা করুন" : "Try this set again"}</Btn>
-            <Btn className="w-full justify-center" variant="accent" onClick={() => void generate()} disabled={busy}>{busy ? (bn ? "নতুন সেট তৈরি হচ্ছে…" : "Generating a new set…") : (bn ? "নতুন সেট তৈরি করুন" : "Generate a new set")}</Btn>
-          </div>
-          {error && <p role="alert" className="mt-3 text-[11px] text-signal-rose">{error}</p>}
-        </Card>
-        <div className="min-w-0 space-y-3">
-          <Card className="min-w-0 overflow-hidden border border-ink-faint/15 p-5">
-            <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
-              <Pill tone="polaris">{trace?.source === "gemma4" ? "Polaris AI coaching" : (bn ? "তাৎক্ষণিক পর্যালোচনা" : "Instant review")}</Pill>
-              <span className="shrink-0"><ModelTrace trace={trace} /></span>
-            </div>
-            {coachingBusy ? <p className="mt-4 break-words text-[12.5px] text-ink-dim">{bn ? "Polaris AI আপনার ভুলের ধরন বিশ্লেষণ করছে…" : "Polaris AI is diagnosing your answer pattern…"}</p> : <MarkdownMessage className="mt-4 min-w-0 break-words text-[12.5px] [overflow-wrap:anywhere]" text={feedback} theme="light" />}
-            {trace?.source !== "gemma4" && <Btn className="mt-4 max-w-full" size="sm" variant="outline" disabled={coachingBusy} onClick={() => void requestCoaching()} icon={<Icon.spark size={12} />}>{bn ? "বিস্তারিত Polaris AI কোচিং নিন" : "Get detailed Polaris AI coaching"}</Btn>}
-            {error && <p role="alert" className="mt-3 text-[11px] text-signal-rose">{error}</p>}
-          </Card>
-          {questions.map((item, itemIndex) => {
-            const reviewed = review.find((entry) => entry.id === item.id);
-            const correct = Boolean(reviewed?.correct);
-            return (
-              <details key={item.id} className="min-w-0 overflow-hidden rounded-xl border border-ink-faint/15 bg-paper-card p-3.5">
-                <summary className="cursor-pointer list-none break-words text-[12.5px] font-semibold text-ink">
-                  <span className={cn("mr-2 inline-flex h-5 w-5 items-center justify-center rounded-full text-[10px] text-white", correct ? "bg-aurora-500" : "bg-signal-rose")}>{correct ? "✓" : "×"}</span>
-                  {bn ? "প্রশ্ন" : "Question"} {itemIndex + 1}: {item.skill}
-                </summary>
-                {reviewed && (
-                  <div className="mt-3 grid gap-2 pl-7 sm:grid-cols-2">
-                    <div className="min-w-0 rounded-lg border border-ink-faint/15 bg-bg/40 p-2.5 text-[10.5px] text-ink-dim"><span className="font-semibold text-ink">{bn ? "আপনার উত্তর:" : "Your answer:"}</span> {reviewed.selectedAnswer === undefined ? (bn ? "ফাঁকা" : "Blank") : <ExamText text={item.options[reviewed.selectedAnswer] || "-"} className="mt-1 text-[10.5px]" />}</div>
-                    <div className="min-w-0 rounded-lg border border-aurora-500/20 bg-aurora-500/[0.06] p-2.5 text-[10.5px] text-ink-dim"><span className="font-semibold text-ink">{bn ? "সঠিক উত্তর:" : "Correct answer:"}</span> <ExamText text={item.options[reviewed.correctAnswer] || "-"} className="mt-1 text-[10.5px]" /></div>
-                  </div>
-                )}
-                <div className="mt-3 min-w-0 pl-7"><ExamText text={reviewed?.explanation || (bn ? "ব্যাখ্যা পাওয়া যায়নি।" : "Explanation unavailable.")} className="text-[11.5px] text-ink-dim" /></div>
-                {item.section === "Listening" && item.passage && (
-                  <div className="mt-2 min-w-0 pl-7 text-[11px] text-ink-muted"><span className="font-semibold text-ink-dim">{bn ? "ট্রান্সক্রিপ্ট:" : "Transcript:"}</span><ExamText text={item.passage} className="mt-1 text-[11px] text-ink-muted" /></div>
-                )}
-              </details>
-            );
-          })}
-        </div>
-      </div>
+      <PracticeResult
+        lang={lang}
+        exam={exam}
+        section={bn ? translateUiText(section) : section}
+        difficulty={bn ? translateUiText(difficulty) : difficulty}
+        title={attemptMeta.title}
+        createdAt={attemptMeta.createdAt}
+        questions={questions}
+        review={review}
+        feedback={feedback}
+        traceLabel={<ModelTrace trace={trace} />}
+        coachingBusy={coachingBusy}
+        canCoach={trace?.source !== "gemma4"}
+        onCoach={() => void requestCoaching()}
+        onRetry={() => { setFinished(false); setAnswers({}); setIndex(0); setGradedScore(null); setReview([]); }}
+        onNew={() => { setFinished(false); void generate(); }}
+        onDrillSkill={(skill) => { setTargetSkill(skill.slice(0, 100)); setFinished(false); void generate(skill.slice(0, 100)); }}
+        busy={busy}
+        error={error}
+      />
     );
   }
 
   return (
     <div className="grid gap-4 xl:grid-cols-[0.72fr_1.28fr]">
+      <div className="min-w-0 space-y-4">
       <Card className="relative overflow-hidden border border-ink-faint/15 p-5">
         <div className="pointer-events-none absolute -right-16 -top-16 h-44 w-44 rounded-full bg-polaris-500/15 blur-3xl" />
         <Pill tone="polaris"><Icon.spark size={11} /> {writing ? (bn ? "সময়বদ্ধ রচনা" : "Timed writing task") : (bn ? "চাহিদামতো প্রশ্ন" : "On-demand questions")}</Pill>
@@ -978,7 +1072,7 @@ export function AIPracticeStudio({ lang }: { lang: Lang }) {
         <div className="mt-4 block text-[10px] font-bold uppercase tracking-wider text-ink-muted">
           <div>{bn ? "বিভাগ" : "Section"}</div>
           <div role="tablist" aria-label={bn ? "অনুশীলন বিভাগ" : "Practice section"} className="mt-1.5 grid gap-1 rounded-xl border border-ink-faint/20 bg-bg p-1" style={{ gridTemplateColumns: `repeat(${sections.length}, minmax(0, 1fr))` }}>
-            {sections.map((item) => <button key={item} type="button" role="tab" aria-selected={section === item} onClick={() => changeSection(item)} className={cn("min-w-0 rounded-lg px-2 py-2 text-[11px] font-semibold transition", section === item ? "bg-paper text-ink shadow-sm" : "text-ink-muted hover:text-ink")}>{bn ? translateUiText(item) : item}</button>)}
+            {sections.map((item) => <button key={item} type="button" role="tab" aria-selected={section === item} onClick={() => changeSection(item)} className={cn("min-w-0 rounded-lg px-2 py-2 text-[11px] font-semibold transition", section === item ? "bg-ink text-paper shadow-[0_4px_12px_-6px_rgba(44,24,16,0.6)]" : "text-ink-muted hover:bg-polaris-500/[0.07] hover:text-ink")}>{bn ? translateUiText(item) : item}</button>)}
           </div>
         </div>
         <label className="mt-3 block text-[10px] font-bold uppercase tracking-wider text-ink-muted">
@@ -1006,6 +1100,8 @@ export function AIPracticeStudio({ lang }: { lang: Lang }) {
             : (bn ? "এগুলো মৌলিক অনানুষ্ঠানিক অনুশীলন প্রশ্ন। এগুলো IELTS ব্যান্ড বা SAT স্কোরের আনুষ্ঠানিক পূর্বাভাস নয়।" : "These are original unofficial practice questions. They do not predict an official IELTS band or SAT score.")}
         </div>
       </Card>
+      <PracticeHistory lang={lang} onOpen={(target) => void openAttempt(target)} refreshKey={historyKey} />
+      </div>
 
       <Card className="min-h-[520px] min-w-0 overflow-hidden border border-ink-faint/15">
         {writing ? (
