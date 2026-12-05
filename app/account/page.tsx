@@ -608,15 +608,14 @@ function AcademicProfileCard({
           )}
           {scholarships.map((s) => (
             <div key={s.id} className="grid grid-cols-[1fr_auto_auto] gap-2 items-center">
-              <select
+              <PremiumSelect
+                variant="input"
+                ariaLabel="Scholarship type"
+                className="max-w-[200px]"
                 value={s.type}
-                onChange={(e) => updateScholarship(s.id, { type: e.target.value as ScholarshipType })}
-                className={cn(inputCls, "max-w-[200px]")}
-              >
-                {(Object.keys(SCHOLARSHIP_LABELS) as ScholarshipType[]).map((t) => (
-                  <option key={t} value={t}>{SCHOLARSHIP_LABELS[t]}</option>
-                ))}
-              </select>
+                onChange={(v) => updateScholarship(s.id, { type: v as ScholarshipType })}
+                options={(Object.keys(SCHOLARSHIP_LABELS) as ScholarshipType[]).map((t) => ({ value: t, label: SCHOLARSHIP_LABELS[t] }))}
+              />
               <input
                 value={s.title ?? ""}
                 onChange={(e) => updateScholarship(s.id, { title: e.target.value })}

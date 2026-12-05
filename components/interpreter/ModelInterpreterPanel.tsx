@@ -12,6 +12,7 @@ import { signingPlayback } from "@/lib/interpreter/model/playback";
 import { INTERPRETER_COPY, type Lang } from "./copy";
 import { LiveSigningPlayer } from "./LiveSigningPlayer";
 import type { LiveSigningInput } from "@/lib/interpreter/model/live";
+import { PremiumSelect } from "@/components/ui/PremiumSelect";
 
 export type ModelPanelProps = {
   mediaId: string | null;
@@ -75,11 +76,10 @@ function PreparedPanel({ mediaId, source, lang, className, examSessionId, onTrac
           <h3 className="font-serif text-base font-bold text-ink">{bn ? "থ্রিডি সাংকেতিক ভাষা" : "3D sign language"}</h3>
           <label className="flex items-center gap-2 text-xs text-ink-dim">
             <span>{copy.language}</span>
-            <select aria-label={copy.language} value={settings.language}
-              onChange={(event) => update({ language: event.target.value as typeof settings.language })}
-              className="min-h-10 rounded-lg border border-ink-faint/30 bg-paper-card px-2 text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-polaris-500">
-              {SIGN_LANGUAGES.map((language) => <option key={language.code} value={language.code}>{language.abbreviation}</option>)}
-            </select>
+            <PremiumSelect variant="input" ariaLabel={copy.language} align="right" className="w-[96px]" triggerClassName="rounded-lg text-xs font-semibold"
+              value={settings.language}
+              onChange={(value) => update({ language: value as typeof settings.language })}
+              options={SIGN_LANGUAGES.map((language) => ({ value: language.code, label: language.abbreviation }))} />
           </label>
         </div>
 

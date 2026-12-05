@@ -20,6 +20,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/cn";
 import { Card, SectionTitle, Btn, Pill } from "./ui";
 import { track } from "@/lib/analytics";
+import { PremiumSelect } from "@/components/ui/PremiumSelect";
 
 type Claim = {
   id: string;
@@ -428,13 +429,14 @@ export function PassportClient({
 
           <label className="mt-3 block">
             <span className="text-[12px] font-semibold text-ink">Kind of proof</span>
-            <select
+            <PremiumSelect
+              variant="input"
+              className="mt-1.5"
+              triggerClassName="text-[13.5px] font-normal"
               value={draft.proofType}
-              onChange={(e) => setDraft({ ...draft, proofType: e.target.value })}
-              className="mt-1.5 w-full rounded-lg border border-polaris-500/15 bg-paper-soft px-3 py-2 text-[13.5px] text-ink outline-none focus:border-polaris-400 dark:bg-white/[0.04]"
-            >
-              {PROOF_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
-            </select>
+              onChange={(proofType) => setDraft({ ...draft, proofType })}
+              options={PROOF_TYPES.map((t) => ({ value: t, label: t }))}
+            />
           </label>
 
           <label className="mt-3 block">

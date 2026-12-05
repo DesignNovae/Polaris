@@ -21,6 +21,7 @@ import { demoRequestHeaders } from "@/lib/demo/request";
 import { GemmaKeyCard } from "@/components/app/GemmaKeyCard";
 import { track } from "@/lib/analytics";
 import { PolarisLoading } from "@/components/ui/PolarisLoading";
+import { PremiumSelect } from "@/components/ui/PremiumSelect";
 
 const ActionLabExamStudio = dynamic(() => import("@/components/app/ActionLabExamStudio").then((module) => module.ActionLabExamStudio), { loading: PanelLoading });
 const GemmaEssayStudio = dynamic(() => import("@/components/app/GemmaStudioPanels").then((module) => module.GemmaEssayStudio), { loading: PanelLoading });
@@ -326,9 +327,8 @@ function DecisionTwin({ lang }: { lang: "en" | "bn" }) {
         </div>
         <label className="mt-3 block text-[10.5px] font-semibold uppercase tracking-wider text-ink-muted">
           {bn ? "লক্ষ্য দেশ" : "Target country"}
-          <select value={targetCountry} onChange={(e) => setTargetCountry(e.target.value)} className="mt-1.5 h-10 w-full rounded-lg border border-ink-faint/25 bg-bg px-3 text-[12.5px] normal-case tracking-normal text-ink outline-none">
-            {["United States", "Canada", "United Kingdom", "Germany", "Australia"].map((country) => <option key={country}>{country}</option>)}
-          </select>
+          <PremiumSelect variant="input" className="mt-1.5 normal-case tracking-normal" triggerClassName="font-normal" value={targetCountry} onChange={setTargetCountry}
+            options={["United States", "Canada", "United Kingdom", "Germany", "Australia"].map((country) => ({ value: country, label: country }))} />
         </label>
         <Btn onClick={() => void run()} disabled={busy || event.trim().length < 3} variant="accent" size="lg" className="mt-4 w-full" icon={<Icon.spark size={14} />}>
           {busy ? (bn ? "Polaris AI পরিকল্পনা পরীক্ষা করছে…" : "Polaris AI is stress-testing…") : (bn ? "পরিকল্পনার প্রভাব দেখুন" : "Run the Decision Twin")}
@@ -628,15 +628,13 @@ function RoutineStudio({ lang }: { lang: "en" | "bn" }) {
             {editingId && <button onClick={() => setEditingId(null)} className="text-ink-muted"><Icon.close size={14} /></button>}
           </div>
           <div className="mt-3 grid grid-cols-2 gap-2">
-            <select value={draft.day} onChange={(e) => setDraft((value) => ({ ...value, day: e.target.value }))} className="col-span-2 h-9 rounded-lg border border-ink-faint/20 bg-bg px-2.5 text-[11.5px] text-ink">
-              {DAYS.map((day) => <option key={day}>{day}</option>)}
-            </select>
+            <PremiumSelect variant="input" ariaLabel={bn ? "দিন" : "Day"} className="col-span-2" triggerClassName="h-9 text-[11.5px] font-normal" value={draft.day} onChange={(day) => setDraft((value) => ({ ...value, day }))}
+              options={DAYS.map((day) => ({ value: day, label: day }))} />
             <input type="time" value={draft.start} onChange={(e) => setDraft((value) => ({ ...value, start: e.target.value }))} className="h-9 rounded-lg border border-ink-faint/20 bg-bg px-2.5 text-[11.5px] text-ink" />
             <input type="time" value={draft.end} onChange={(e) => setDraft((value) => ({ ...value, end: e.target.value }))} className="h-9 rounded-lg border border-ink-faint/20 bg-bg px-2.5 text-[11.5px] text-ink" />
             <input value={draft.title} onChange={(e) => setDraft((value) => ({ ...value, title: e.target.value }))} placeholder={bn ? "কাজের নাম" : "Task name"} className="col-span-2 h-9 rounded-lg border border-ink-faint/20 bg-bg px-2.5 text-[11.5px] text-ink" />
-            <select value={draft.category} onChange={(e) => setDraft((value) => ({ ...value, category: e.target.value as RoutineCategory }))} className="col-span-2 h-9 rounded-lg border border-ink-faint/20 bg-bg px-2.5 text-[11.5px] text-ink">
-              {(["study", "exam", "project", "application", "wellbeing"] as RoutineCategory[]).map((category) => <option key={category}>{category}</option>)}
-            </select>
+            <PremiumSelect variant="input" ariaLabel={bn ? "ধরন" : "Category"} className="col-span-2" triggerClassName="h-9 text-[11.5px] font-normal" value={draft.category} onChange={(category) => setDraft((value) => ({ ...value, category: category as RoutineCategory }))}
+              options={(["study", "exam", "project", "application", "wellbeing"] as RoutineCategory[]).map((category) => ({ value: category, label: category[0].toUpperCase() + category.slice(1) }))} />
           </div>
           <Btn onClick={saveManual} variant="outline" className="mt-3 w-full" icon={<Icon.check size={13} />}>{editingId ? (bn ? "পরিবর্তন সংরক্ষণ" : "Save changes") : (bn ? "ম্যানুয়ালি যোগ করুন" : "Add manually")}</Btn>
         </Card>

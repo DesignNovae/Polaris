@@ -13,6 +13,7 @@ import { GlassButton } from "@/components/ui/GlassButton";
 import { NoticeContent } from "./NoticeContent";
 import { NoticePaper } from "./NoticePaper";
 import styles from "./notices.module.css";
+import { PremiumSelect } from "@/components/ui/PremiumSelect";
 
 export function NoticeAdmin() {
   const [items, setItems] = useState<Notice[]>([]);
@@ -269,36 +270,26 @@ export function NoticeAdmin() {
               <div className={styles.fieldRow}>
                 <label>
                   Category
-                  <select
+                  <PremiumSelect
+                    variant="input"
+                    triggerClassName="h-[47px] rounded-lg text-[14px] font-normal"
                     value={draft.category}
-                    onChange={(e) =>
-                      update(
-                        "category",
-                        e.target.value as NoticeInput["category"],
-                      )
-                    }
-                  >
-                    {["Announcement", "Academic", "Event", "Maintenance"].map(
-                      (v) => (
-                        <option key={v}>{v}</option>
-                      ),
-                    )}
-                  </select>
+                    onChange={(v) => update("category", v as NoticeInput["category"])}
+                    options={["Announcement", "Academic", "Event", "Maintenance"].map((v) => ({ value: v, label: v }))}
+                  />
                 </label>
                 <label>
                   Priority
-                  <select
+                  <PremiumSelect
+                    variant="input"
+                    triggerClassName="h-[47px] rounded-lg text-[14px] font-normal"
                     value={draft.priority}
-                    onChange={(e) =>
-                      update(
-                        "priority",
-                        e.target.value as NoticeInput["priority"],
-                      )
-                    }
-                  >
-                    <option value="normal">Normal</option>
-                    <option value="important">Important</option>
-                  </select>
+                    onChange={(v) => update("priority", v as NoticeInput["priority"])}
+                    options={[
+                      { value: "normal", label: "Normal", description: "Listed with the other notices" },
+                      { value: "important", label: "Important", description: "Pinned and marked for attention" },
+                    ]}
+                  />
                 </label>
               </div>
               <div className={styles.fieldRow}>

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Btn, Card, Icon, Pill } from "@/components/app/ui";
 import { useLang } from "@/lib/i18n/LangProvider";
+import { PremiumSelect } from "@/components/ui/PremiumSelect";
 
 type Invite = {
   id: string;
@@ -19,6 +20,7 @@ export function LiveFamily() {
   const bn = lang === "bn";
   const [invites, setInvites] = useState<Invite[]>([]);
   const [copied, setCopied] = useState("");
+  const [relationship, setRelationship] = useState("Parent");
 
   useEffect(() => {
     try { setInvites(JSON.parse(localStorage.getItem(KEY) || "[]") as Invite[]); } catch {}
@@ -63,7 +65,8 @@ export function LiveFamily() {
             <h2 className="mt-1 font-serif text-[20px] font-bold text-ink">{bn ? "অভিভাবক, পরামর্শক বা সহপাঠী পর্যালোচক যোগ করুন" : "Add a parent, counselor, or peer reviewer"}</h2>
             <form onSubmit={submit} className="mt-4 grid gap-2 sm:grid-cols-[1fr_170px_auto]">
               <input name="email" type="email" required placeholder="email@example.com" className="h-10 rounded-xl bg-paper-card px-3 text-[13px] outline-none hairline placeholder-ink-muted" />
-              <select name="relationship" className="h-10 rounded-xl bg-paper-card px-3 text-[12.5px] text-ink outline-none hairline"><option value="Parent">{bn ? "অভিভাবক" : "Parent"}</option><option value="Counselor">{bn ? "পরামর্শক" : "Counselor"}</option><option value="Peer reviewer">{bn ? "সহপাঠী পর্যালোচক" : "Peer reviewer"}</option><option value="Teacher">{bn ? "শিক্ষক" : "Teacher"}</option></select>
+              <PremiumSelect variant="input" name="relationship" ariaLabel={bn ? "সম্পর্ক" : "Relationship"} triggerClassName="font-normal" value={relationship} onChange={setRelationship}
+                options={[["Parent", "অভিভাবক"], ["Counselor", "পরামর্শক"], ["Peer reviewer", "সহপাঠী পর্যালোচক"], ["Teacher", "শিক্ষক"]].map(([value, label]) => ({ value, label: bn ? label : value }))} />
               <Btn size="md" variant="primary" type="submit">{bn ? "আমন্ত্রণ তৈরি করুন" : "Create invite"}</Btn>
             </form>
             <p className="mt-2 text-[10px] text-ink-muted">{bn ? "পাবলিক ডেমোতে ইমেইল পাঠানো হয় না। তৈরি করা লিংক কপি করে সরাসরি শেয়ার করুন।" : "The public demo does not send email. Copy the generated link and share it directly."}</p>

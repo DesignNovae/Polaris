@@ -11,6 +11,7 @@ import { clearDemoStrategistHistory, listDemoStrategistThreads } from "@/lib/dem
 import { cn } from "@/lib/cn";
 import { useLang } from "@/lib/i18n/LangProvider";
 import { toBengaliDigits } from "@/lib/i18n/bengali";
+import { PremiumSelect } from "@/components/ui/PremiumSelect";
 
 const PROFILE_KEY = "polaris.demo.profile";
 const MEMORY_KEY = "polaris.demo.memory";
@@ -147,6 +148,6 @@ function Toggle({ title, body, checked, onChange }: { title: string; body: strin
 function Group({ title, children }: { title: string; children: React.ReactNode }) { return <div className="border-t border-polaris-500/10 pt-5"><div className="mb-3 text-[12.5px] font-semibold text-ink">{title}</div>{children}</div>; }
 function Field({ label, children }: { label: string; children: React.ReactNode }) { return <label className="block"><div className="mb-1.5 text-[11.5px] font-medium text-ink">{label}</div>{children}</label>; }
 function Input({ value, onChange, disabled, placeholder }: { value: string; onChange?: (value: string) => void; disabled?: boolean; placeholder?: string }) { const { lang, translate } = useLang(); const shown = lang === "bn" && !value.includes("@") ? toBengaliDigits(translate(value)) : value; return <input value={shown} onChange={(event) => onChange?.(event.target.value)} disabled={disabled} placeholder={placeholder ? translate(placeholder) : undefined} className="h-10 w-full rounded-xl border border-polaris-500/15 bg-paper-card px-3 text-[12.5px] text-ink outline-none focus:border-polaris-400 disabled:bg-paper-soft disabled:text-ink-muted" />; }
-function Select({ value, onChange, options }: { value: string; onChange: (value: string) => void; options: string[] }) { const { translate } = useLang(); return <select value={value} onChange={(event) => onChange(event.target.value)} className="h-10 w-full rounded-xl border border-polaris-500/15 bg-paper-card px-3 text-[12.5px] text-ink outline-none focus:border-polaris-400">{options.map((option) => <option key={option} value={option}>{translate(option)}</option>)}</select>; }
+function Select({ value, onChange, options }: { value: string; onChange: (value: string) => void; options: string[] }) { const { translate } = useLang(); return <PremiumSelect variant="input" triggerClassName="font-normal" value={value} onChange={onChange} options={options.map((option) => ({ value: option, label: translate(option) }))} />; }
 function Row({ k, v }: { k: string; v: React.ReactNode }) { return <div className="flex items-center justify-between gap-3"><dt className="text-ink-muted">{k}</dt><dd className="text-right text-ink">{v}</dd></div>; }
 function useLocalBoolean(key: string, initial: boolean): [boolean, (value: boolean) => void] { const [value, setValue] = useState(initial); useEffect(() => { const saved = localStorage.getItem(key); if (saved !== null) setValue(saved === "true"); }, [key]); return [value, (next) => { setValue(next); localStorage.setItem(key, String(next)); }]; }

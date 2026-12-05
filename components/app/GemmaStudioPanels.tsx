@@ -17,6 +17,7 @@ import { useInterpreterSettings } from "@/lib/interpreter/hooks/useInterpreterSe
 import { registerVerbatimScript, clearVerbatimScript } from "@/lib/interpreter/bootstrap";
 import { SpeechClockSource } from "@/lib/interpreter/synchronization/clocks/SpeechClockSource";
 import type { PlaybackClockSource } from "@/lib/interpreter/synchronization/clocks/types";
+import { PremiumSelect } from "@/components/ui/PremiumSelect";
 
 type Lang = "en" | "bn";
 type Trace = {
@@ -982,9 +983,8 @@ export function AIPracticeStudio({ lang }: { lang: Lang }) {
         </div>
         <label className="mt-3 block text-[10px] font-bold uppercase tracking-wider text-ink-muted">
           {bn ? "কঠিনতার মাত্রা" : "Difficulty"}
-          <select value={difficulty} onChange={(event) => setDifficulty(event.target.value as (typeof DIFFICULTIES)[number])} className="mt-1.5 h-10 w-full rounded-xl border border-ink-faint/20 bg-bg px-3 text-[12.5px] normal-case tracking-normal text-ink outline-none">
-            {DIFFICULTIES.map((item) => <option key={item} value={item}>{bn ? translateUiText(item) : item}</option>)}
-          </select>
+          <PremiumSelect variant="input" className="mt-1.5 normal-case tracking-normal" triggerClassName="font-normal" value={difficulty} onChange={(value) => setDifficulty(value as (typeof DIFFICULTIES)[number])}
+            options={DIFFICULTIES.map((item) => ({ value: item, label: bn ? translateUiText(item) : item }))} />
         </label>
         {!writing && (
           <label className="mt-3 block text-[10px] font-bold uppercase tracking-wider text-ink-muted">

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { cn } from "@/lib/cn";
 import type { RoadmapConfig, RoadmapDoc } from "@/lib/roadmap/types";
+import { PremiumSelect } from "@/components/ui/PremiumSelect";
 
 type Target = NonNullable<RoadmapConfig["targets"]>[number];
 
@@ -71,24 +72,16 @@ export function TargetPortfolioEditor({ doc, apiBase, demo, onClose, onDocUpdate
             <div key={`${index}-${target.query}`} className="rounded-xl bg-paper-soft/70 p-3 ring-1 ring-inset ring-polaris-500/10">
               <div className="grid gap-2 sm:grid-cols-[1fr_140px_110px]">
                 <input value={target.query} onChange={(event) => update(index, { query: event.target.value })} placeholder="University or scholarship name" className="rounded-lg bg-paper-card px-3 py-2 text-[12px] text-ink outline-none ring-1 ring-inset ring-polaris-500/15" />
-                <select value={target.kind} onChange={(event) => update(index, { kind: event.target.value as Target["kind"] })} className="rounded-lg bg-paper-card px-3 py-2 text-[12px] text-ink outline-none ring-1 ring-inset ring-polaris-500/15">
-                  <option value="university">University</option>
-                  <option value="scholarship">Scholarship</option>
-                </select>
-                <select value={target.priority} onChange={(event) => update(index, { priority: event.target.value as Target["priority"] })} className="rounded-lg bg-paper-card px-3 py-2 text-[12px] text-ink outline-none ring-1 ring-inset ring-polaris-500/15">
-                  <option value="primary">Primary</option>
-                  <option value="secondary">Secondary</option>
-                </select>
+                <PremiumSelect variant="input" ariaLabel="Target type" triggerClassName="h-9 rounded-lg text-[12px] font-normal" value={target.kind} onChange={(kind) => update(index, { kind: kind as Target["kind"] })}
+                  options={[{ value: "university", label: "University" }, { value: "scholarship", label: "Scholarship" }]} />
+                <PremiumSelect variant="input" ariaLabel="Priority" triggerClassName="h-9 rounded-lg text-[12px] font-normal" value={target.priority} onChange={(priority) => update(index, { priority: priority as Target["priority"] })}
+                  options={[{ value: "primary", label: "Primary" }, { value: "secondary", label: "Secondary" }]} />
               </div>
               <div className="mt-2 grid gap-2 sm:grid-cols-3">
                 <input value={target.country ?? ""} onChange={(event) => update(index, { country: event.target.value || undefined })} placeholder="Country" className="rounded-lg bg-paper-card px-3 py-2 text-[11px] text-ink outline-none ring-1 ring-inset ring-polaris-500/15" />
                 <input value={target.program ?? ""} onChange={(event) => update(index, { program: event.target.value || undefined })} placeholder="Program / degree" className="rounded-lg bg-paper-card px-3 py-2 text-[11px] text-ink outline-none ring-1 ring-inset ring-polaris-500/15" />
-                <select value={target.degreeLevel ?? "general"} onChange={(event) => update(index, { degreeLevel: event.target.value as Target["degreeLevel"] })} className="rounded-lg bg-paper-card px-3 py-2 text-[11px] text-ink outline-none ring-1 ring-inset ring-polaris-500/15">
-                  <option value="general">Degree unknown</option>
-                  <option value="undergrad">Undergraduate</option>
-                  <option value="masters">Master&apos;s</option>
-                  <option value="phd">PhD</option>
-                </select>
+                <PremiumSelect variant="input" ariaLabel="Degree level" triggerClassName="h-[34px] rounded-lg text-[11px] font-normal" value={target.degreeLevel ?? "general"} onChange={(degreeLevel) => update(index, { degreeLevel: degreeLevel as Target["degreeLevel"] })}
+                  options={[{ value: "general", label: "Degree unknown" }, { value: "undergrad", label: "Undergraduate" }, { value: "masters", label: "Master's" }, { value: "phd", label: "PhD" }]} />
               </div>
               <button type="button" onClick={() => setTargets((current) => current.filter((_, i) => i !== index))} className="mt-2 text-[11px] text-rose-600 hover:text-rose-700 dark:text-rose-300">Remove target</button>
             </div>

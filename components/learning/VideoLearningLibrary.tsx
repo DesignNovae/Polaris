@@ -23,6 +23,7 @@ import { describeMedia } from "@/lib/interpreter/bootstrap";
 import { gemmaHeaders } from "@/lib/gemma/browser-key";
 import { demoRequestHeaders } from "@/lib/demo/request";
 import { useLearningProgress } from "./useLearningProgress";
+import { PremiumSelect } from "@/components/ui/PremiumSelect";
 
 const initialFilters: LibraryFilters = { exam: "IELTS", topic: "All", query: "", level: "All", length: "All", view: "all", sort: "recommended" };
 const control = "min-h-11 rounded-lg border border-ink-faint/30 bg-paper-card px-3 text-sm text-ink";
@@ -255,9 +256,9 @@ export function VideoLearningLibrary({ lang }: { lang: "en" | "bn" }) {
         <div className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-[minmax(220px,1fr)_160px_160px_160px]">
           <label className="space-y-1.5 text-xs font-medium text-ink-dim"><span>{t("Search lessons", "পাঠ খুঁজুন")}</span><div className="relative"><span className="pointer-events-none absolute left-3 top-3.5"><Icon.search /></span>
             <input type="search" value={filters.query} onChange={(event) => changeFilters({ query: event.target.value })} placeholder={t("Try algebra, Task 2, pronunciation…", "বীজগণিত, Task 2, pronunciation…")} className={cn(control, "w-full pl-9")} /></div></label>
-          <label className="space-y-1.5 text-xs font-medium text-ink-dim"><span>{t("Level", "স্তর")}</span><select className={cn(control, "w-full")} value={filters.level} onChange={(e) => changeFilters({ level: e.target.value })}>{["All", "Foundation", "Practice", "Advanced"].map((level) => <option key={level} value={level}>{level === "All" ? t("All levels", "সব স্তর") : tr(level)}</option>)}</select></label>
-          <label className="space-y-1.5 text-xs font-medium text-ink-dim"><span>{t("Duration", "দৈর্ঘ্য")}</span><select className={cn(control, "w-full")} value={filters.length} onChange={(e) => changeFilters({ length: e.target.value })}><option value="All">{t("Any duration", "যেকোনো দৈর্ঘ্য")}</option><option value="short">{t("Under 10 minutes", "১০ মিনিটের কম")}</option><option value="medium">{t("10–30 minutes", "১০–৩০ মিনিট")}</option><option value="long">{t("30+ minutes", "৩০ মিনিটের বেশি")}</option></select></label>
-          <label className="space-y-1.5 text-xs font-medium text-ink-dim"><span>{t("Sort", "সাজান")}</span><select className={cn(control, "w-full")} value={filters.sort} onChange={(e) => changeFilters({ sort: e.target.value })}><option value="recommended">{t("Library order", "পাঠাগারের ক্রম")}</option><option value="shortest">{t("Shortest first", "ছোট পাঠ আগে")}</option><option value="title">{t("Title A–Z", "শিরোনাম A–Z")}</option></select></label>
+          <label className="space-y-1.5 text-xs font-medium text-ink-dim"><span>{t("Level", "স্তর")}</span><PremiumSelect variant="input" triggerClassName="h-11 rounded-lg text-sm font-normal" value={filters.level} onChange={(level) => changeFilters({ level })} options={["All", "Foundation", "Practice", "Advanced"].map((level) => ({ value: level, label: level === "All" ? t("All levels", "সব স্তর") : tr(level) }))} /></label>
+          <label className="space-y-1.5 text-xs font-medium text-ink-dim"><span>{t("Duration", "দৈর্ঘ্য")}</span><PremiumSelect variant="input" triggerClassName="h-11 rounded-lg text-sm font-normal" value={filters.length} onChange={(length) => changeFilters({ length })} options={[{ value: "All", label: t("Any duration", "যেকোনো দৈর্ঘ্য") }, { value: "short", label: t("Under 10 minutes", "১০ মিনিটের কম") }, { value: "medium", label: t("10–30 minutes", "১০–৩০ মিনিট") }, { value: "long", label: t("30+ minutes", "৩০ মিনিটের বেশি") }]} /></label>
+          <label className="space-y-1.5 text-xs font-medium text-ink-dim"><span>{t("Sort", "সাজান")}</span><PremiumSelect variant="input" triggerClassName="h-11 rounded-lg text-sm font-normal" value={filters.sort} onChange={(sort) => changeFilters({ sort })} options={[{ value: "recommended", label: t("Library order", "পাঠাগারের ক্রম") }, { value: "shortest", label: t("Shortest first", "ছোট পাঠ আগে") }, { value: "title", label: t("Title A–Z", "শিরোনাম A–Z") }]} /></label>
         </div>
       </div>
 
