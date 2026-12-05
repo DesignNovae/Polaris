@@ -6,6 +6,7 @@ import { LEARNING_LIBRARY as LEARNING_VIDEOS } from "@/lib/learning/catalog";
 import { searchDocs } from "@/lib/rag/search";
 import { rateLimit, limitDenied, rateLimitHeaders, rateLimitMessage, clientKey, type LimitScope } from "@/lib/ratelimit";
 import { fail, parseJson, withErrorHandling } from "@/lib/api/respond";
+import { getDemoVisitor } from "@/lib/demo/visitor";
 import { getOptionalSession, requireSession, type SessionUser } from "@/lib/authz";
 import { isDemoRequest } from "@/lib/demo/request";
 import { queueReviewedBankCandidates } from "@/lib/exams/bank-candidates";
@@ -745,11 +746,15 @@ function scopeForKind(kind: Body["kind"]): LimitScope {
 export const POST = withErrorHandling(async (req: NextRequest) => {
   const lang = requestLanguage(req);
   const session = await getOptionalSession();
+  // A demo visitor has a private id (lib/demo/visitor), so the record-keeping
+  // kinds - practice sets, writing tasks - run for them too: the demo offers
+  // every feature, and each visitor sees only their own attempts.
+  const visitor = session ? null : await getDemoVisitor();
   // Anything that is not a demo request authenticates before its body is read.
-  if (!session && !isDemoRequest(req)) await requireSession();
+  if (!session && !visitor && !isDemoRequest(req)) await requireSession();
   const body = bodySchema.parse(await parseJson(req)) as Body;
-  const isDemo = !session && DEMO_KINDS.has(body.kind);
-  const user = session ?? (isDemo ? DEMO_ACTOR : await requireSession());
+  const isDemo = !session && (Boolean(visitor) || DEMO_KINDS.has(body.kind));
+  const user = session ?? visitor ?? (isDemo ? DEMO_ACTOR : await requireSession());
 
   // Every kind here reaches a model. Six of the thirteen (videos, essay-ocr,
   // essay-translate, essay, note, discover) had no session check at all -
@@ -760,9 +765,12 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
   // Batches stay on their own scope: a 40-question set is deliberately split
   // into many small requests, and charging each against the plan budget would
   // make a valid set impossible to finish.
-  const limit = isDemo
+  // Demo traffic is metered per address on the shared demo budget, except a
+  // practice set's batches: one set is ~20 small requests by design, so they
+  // run on the batch scope for this visitor, as they do for an account.
+  const limit = isDemo && body.kind !== "exam-generate-batch"
     ? await rateLimit(clientKey(req), "free", "public-demo")
-    : await rateLimit(user.id, user.plan, scopeForKind(body.kind));
+    : await rateLimit(user.id, isDemo ? "free" : user.plan, scopeForKind(body.kind));
   if (!limit.allowed) {
     return limitDenied(limit, rateLimitMessage(limit, lang), lang);
   }

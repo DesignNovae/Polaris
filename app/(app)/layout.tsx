@@ -21,6 +21,8 @@ import { AgentChat } from "@/components/app/AgentChat";
 import { StrategistLockedRail } from "@/components/app/StrategistLocked";
 import type { PathSummary } from "@/types/app";
 import { scoreProbabilityForTier } from "@/lib/ml/probability";
+import { trialState } from "@/lib/billing/trial";
+import { EliteTrialInvite } from "@/components/billing/EliteTrialInvite";
 
 export const dynamic = "force-dynamic"; // session-bound - never cache the shell
 
@@ -108,6 +110,17 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           ]}
         />
       )}
+
+      {/* The 7-day Elite invitation, for students who can still claim it. It
+          is mounted whenever they are eligible so the billing page can open
+          it, and opens on its own only when not snoozed. */}
+      {(() => {
+        const trial = trialState({ ...user, role: session.role });
+        if (trial.eligible) return <EliteTrialInvite name={user.name} autoOpen={trial.invite} />;
+        // Admins can review the invitation as students see it (?trialPreview=1).
+        if (session.role === "admin") return <EliteTrialInvite name={user.name} autoOpen={false} preview />;
+        return null;
+      })()}
     </div>
   );
 }

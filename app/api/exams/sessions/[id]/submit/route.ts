@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 import { withErrorHandling } from "@/lib/api/respond";
-import { requireSession } from "@/lib/authz";
+import { requireActor } from "@/lib/authz";
 import { recordProgress } from "@/lib/progress/record";
 import { finalizeExamSession } from "@/lib/exams/service";
 
@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 type Context = { params: Promise<{ id: string }> };
 
 export const POST = withErrorHandling(async (_req: NextRequest, { params }: Context) => {
-  const user = await requireSession();
+  const user = await requireActor();
   const { id } = await params;
   const result = await finalizeExamSession(user.id, id);
 

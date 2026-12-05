@@ -454,8 +454,8 @@ function TuneMenu<M extends string>({
 export type ChatSpeed = "fast" | "balanced" | "advanced" | "reasoning";
 
 const SPEEDS: Array<{ id: ChatSpeed; label: string; hint: string }> = [
-  { id: "fast", label: "Fast", hint: "Short, quick answers" },
-  { id: "balanced", label: "Balanced", hint: "The default" },
+  { id: "fast", label: "Fast", hint: "The default: short, quick answers" },
+  { id: "balanced", label: "Balanced", hint: "Fuller answers" },
   { id: "reasoning", label: "Deep", hint: "Thinks longer" },
 ];
 

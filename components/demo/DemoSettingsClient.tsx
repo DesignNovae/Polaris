@@ -7,6 +7,8 @@ import { SettingsAppearance, SettingsMarketplace, SettingsNotifications } from "
 import { Card, ELITE_PILL, Pill, Tag } from "@/components/app/ui";
 import { GemmaKeyCard } from "@/components/app/GemmaKeyCard";
 import { DEMO_USER } from "@/lib/demo/polaris";
+import { DEMO_AVATAR_URL } from "@/lib/avatars/presets";
+import { LiveAvatar } from "@/components/app/LiveAvatar";
 import { clearDemoStrategistHistory, listDemoStrategistThreads } from "@/lib/demo/strategist-history";
 import { cn } from "@/lib/cn";
 import { useLang } from "@/lib/i18n/LangProvider";
@@ -86,7 +88,7 @@ export function DemoSettingsClient() {
   const snapshot = (
     <Card className="p-4 bg-paper-soft shadow-none dark:bg-white/[0.04]">
       <div className="text-[10px] uppercase tracking-[0.2em] text-ink-muted font-semibold">Account snapshot</div>
-      <div className="mt-3 flex items-center gap-2"><div className="h-9 w-9 rounded-full bg-polaris-500 text-white grid place-items-center font-serif text-[12px] font-bold">PS</div><div><div className="text-[13px] font-semibold text-ink">{profile.name}</div><div className="text-[10.5px] text-ink-muted">Public judge workspace</div></div></div>
+      <div className="mt-3 flex items-center gap-2"><LiveAvatar fallback={DEMO_AVATAR_URL} initials={profile.name.split(/\s+/).slice(0, 2).map((p) => p[0]?.toUpperCase() ?? "").join("") || "P"} size={36} /><div><div className="text-[13px] font-semibold text-ink">{profile.name}</div><div className="text-[10.5px] text-ink-muted">Public judge workspace</div></div></div>
       <dl className="mt-3 space-y-2 text-[11.5px]"><Row k="Plan" v={<Pill className={ELITE_PILL}>Elite</Pill>} /><Row k="Profile" v="100% complete" /><Row k="Memory" v={`${memory.length} facts`} /><Row k="Language" v="English and Bengali" /></dl>
     </Card>
   );

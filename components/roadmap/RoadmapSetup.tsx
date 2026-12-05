@@ -55,8 +55,10 @@ const EXAM_LABELS: Record<(typeof EXAMS)[number], string> = {
 };
 
 export function RoadmapSetup({
-  defaultLevel, initialProfile, onGenerate, busy, error,
+  defaultLevel, initialProfile, onGenerate, busy, error, onCancel,
 }: {
+  /** Present while replacing an existing plan: returns to it untouched. */
+  onCancel?: () => void;
   defaultLevel: EducationLevel;
   initialProfile?: SetupInitialProfile;
   onGenerate: (config: RoadmapConfig, seed: ProfileSeed) => void;
@@ -173,7 +175,18 @@ export function RoadmapSetup({
   return (
     <div className="max-w-[680px] mx-auto px-6 py-10">
       <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}>
-        <div className="text-[10.5px] uppercase tracking-[0.22em] text-ink-muted font-medium mb-1.5">Welcome to Polaris</div>
+        {onCancel && (
+          <button
+            type="button"
+            onClick={onCancel}
+            disabled={busy}
+            className="mb-5 inline-flex items-center gap-1.5 rounded-full bg-paper-soft px-3.5 py-2 text-[12.5px] font-medium text-ink ring-1 ring-inset ring-polaris-500/15 transition-colors hover:bg-paper-deep disabled:opacity-50 dark:bg-white/[0.05] dark:hover:bg-white/[0.09]"
+          >
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M19 12H5M11 18l-6-6 6-6" /></svg>
+            Keep my current plan
+          </button>
+        )}
+        <div className="text-[10.5px] uppercase tracking-[0.22em] text-ink-muted font-medium mb-1.5">{onCancel ? "Replacing your plan" : "Welcome to Polaris"}</div>
         <h1 className="font-serif text-[32px] leading-[1.05] font-bold tracking-tight text-ink">
           Let&apos;s build your <span className="grad-text">roadmap</span>
         </h1>

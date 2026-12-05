@@ -35,6 +35,9 @@ export function RoadmapPageClient({
   demo?: boolean;
 }) {
   const [doc, setDoc] = useState<RoadmapDoc | null | undefined>(initialDoc); // undefined = loading
+  // The plan being replaced. It stays saved until the new one is generated,
+  // so backing out of setup (or leaving the page) never loses it.
+  const [replacing, setReplacing] = useState<RoadmapDoc | null>(null);
   const [genBusy, setGenBusy] = useState(false);
   const [genErr, setGenErr] = useState<string | null>(null);
   const [scheduleBusy, setScheduleBusy] = useState(false);
@@ -97,6 +100,7 @@ export function RoadmapPageClient({
         return;
       }
       setDoc(d.doc as RoadmapDoc);
+      setReplacing(null);
       setActivePhase(0);
       roadmapStore.setDoc(d.doc as RoadmapDoc);
       roadmapStore.emit("ROADMAP_GENERATED", `Generated roadmap "${(d.doc as RoadmapDoc).title}"`);
@@ -194,6 +198,7 @@ export function RoadmapPageClient({
         onGenerate={generate}
         busy={genBusy}
         error={genErr}
+        onCancel={replacing ? () => { setDoc(replacing); setReplacing(null); } : undefined}
       />
     );
   }
@@ -248,8 +253,8 @@ export function RoadmapPageClient({
             onTargets={() => setTargetsOpen(true)}
             onAdapt={() => setAdaptOpen(true)}
             targetCount={doc.config.targets?.length ?? 0}
-            onReset={async () => {
-              if (!demo) await fetch(apiBase, { method: "DELETE" });
+            onReset={() => {
+              setReplacing(doc);
               setDoc(null);
             }}
           />

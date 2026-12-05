@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server";
 import { z } from "zod";
 import { parseJson, withErrorHandling } from "@/lib/api/respond";
-import { requireSession } from "@/lib/authz";
+import { requireActor } from "@/lib/authz";
 import {
   abandonExamSession,
   getPublicExamSession,
@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 type Context = { params: Promise<{ id: string }> };
 
 export const GET = withErrorHandling(async (_req: NextRequest, { params }: Context) => {
-  const user = await requireSession();
+  const user = await requireActor();
   const { id } = await params;
   return Response.json(await getPublicExamSession(user.id, id));
 });
@@ -25,7 +25,7 @@ const patchSchema = z.discriminatedUnion("action", [
 ]);
 
 export const PATCH = withErrorHandling(async (req: NextRequest, { params }: Context) => {
-  const user = await requireSession();
+  const user = await requireActor();
   const { id } = await params;
   const body = patchSchema.parse(await parseJson(req));
   if (body.action === "review-later") {

@@ -61,13 +61,13 @@ export async function POST(req: Request) {
           : Promise.resolve([]),
       ]);
 
-    // Recent turns, used only to rewrite follow-up questions into standalone
-    // retrieval queries. The client persists the live message in parallel with
+    // Recent turns: they rewrite follow-up questions into standalone retrieval
+    // queries and go to the model as the conversation so far. The client persists the live message in parallel with
     // this request, so drop it if it already landed - the rewriter should not
     // see the current question twice.
     const history = threadMessages
       .filter((m) => m.text?.trim())
-      .slice(-6)
+      .slice(-8)
       .map((m) => ({ role: m.role, text: m.text }));
     while (
       history.length > 0 &&

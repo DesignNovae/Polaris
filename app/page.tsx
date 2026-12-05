@@ -41,7 +41,7 @@ export default function HomePage() {
     // bg-ink behind everything so the floating nav pill sits on the dark hero;
     // light sections paint their own bg-paper over it.
     <main className="min-h-screen bg-ink text-paper">
-      <Nav />
+      <Nav overlay />
       <WhatsNewRibbon />
       <LandingHero />
       <FloatingDemoVideo />

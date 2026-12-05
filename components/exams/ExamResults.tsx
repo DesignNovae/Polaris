@@ -7,6 +7,7 @@ import { cn } from "@/lib/cn";
 import { gemmaHeaders } from "@/lib/gemma/browser-key";
 import type { PublicExamResult } from "@/lib/exams/types";
 import { ExamReplanPanel } from "./ExamReplanPanel";
+import { useExamLabBase } from "./ExamLabBase";
 
 const SAT_MATH_DOMAINS = new Set(["Algebra", "Advanced Math", "Problem-Solving and Data Analysis", "Geometry and Trigonometry"]);
 
@@ -29,6 +30,7 @@ function signed(value: number, suffix = "") {
 }
 
 export function ExamResults({ sessionId }: { sessionId: string }) {
+  const labBase = useExamLabBase();
   const [result, setResult] = useState<PublicExamResult | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
@@ -98,7 +100,7 @@ export function ExamResults({ sessionId }: { sessionId: string }) {
     : practiceSectionByMode[result.mode];
   const supportsTargetedSet = result.mode !== "ielts-writing" && result.mode !== "ielts-speaking";
   const recommendedPracticeHref = supportsTargetedSet
-    ? `/action-lab?practice=1&exam=${result.exam}&section=${encodeURIComponent(recommendedSection)}&skill=${encodeURIComponent(recommendedSkill)}&source=${result.sessionId}#exam`
+    ? `${labBase}?practice=1&exam=${result.exam}&section=${encodeURIComponent(recommendedSection)}&skill=${encodeURIComponent(recommendedSkill)}&source=${result.sessionId}#exam`
     : routeByMode[result.mode];
 
   const requestCoaching = async () => {
@@ -129,7 +131,7 @@ export function ExamResults({ sessionId }: { sessionId: string }) {
           <p className="mt-2 text-[12px] text-ink-muted">Unofficial Polaris practice · No official SAT score or IELTS band is calculated</p>
         </div>
         <div className="flex gap-2">
-          <Link href="/action-lab#exam" className="inline-flex h-10 items-center rounded-lg border border-ink-faint/25 px-4 text-[12px] font-semibold text-ink">Back to Exam Lab</Link>
+          <Link href={`${labBase}#exam`} className="inline-flex h-10 items-center rounded-lg border border-ink-faint/25 px-4 text-[12px] font-semibold text-ink">Back to Exam Lab</Link>
           <Link href={routeByMode[result.mode]} className="inline-flex h-10 items-center gap-2 rounded-lg bg-polaris-500 px-4 text-[12px] font-semibold text-white">New exam <Icon.arrow size={12} /></Link>
         </div>
       </div>
@@ -263,7 +265,8 @@ export function ExamResults({ sessionId }: { sessionId: string }) {
 
       {/* The result is only useful if it changes what happens next week. */}
       <div className="mt-6">
-        <ExamReplanPanel sessionId={sessionId} />
+        {/* Replanning edits a saved roadmap; a demo visitor has none on the server. */}
+        {!labBase.startsWith("/demo") && <ExamReplanPanel sessionId={sessionId} />}
       </div>
 
       <section className="mt-6">

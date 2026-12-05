@@ -107,7 +107,7 @@ export function LandingHero() {
               transition={{ duration: 0.8, delay: 0.24, ease: [0.16, 1, 0.3, 1] }}
             >
               <LiquidMetalLink
-                href="/demo"
+                href={session ? "/roadmap" : "/demo"}
               >
                 <span className="relative flex h-2 w-2">
                   <span className="relative inline-flex h-2 w-2 rounded-full bg-aurora-500" />

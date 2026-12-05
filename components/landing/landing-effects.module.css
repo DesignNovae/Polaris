@@ -9,7 +9,9 @@
   min-height: 52px;
   padding: 2px;
   border-radius: 999px;
-  background: conic-gradient(from 115deg, #6e5242, #e7be90 12%, #769dba 21%, #312722 30%, #a48a74 45%, #fff0d8 52%, #bc8ba6 62%, #6f8d9a 72%, #38281f 84%, #cba17c);
+  /* A closed loop: it ends on the colour it starts with and has no near-black
+     stop, so no stretch of the rim vanishes into the dark hero. */
+  background: conic-gradient(from 115deg, #a07a5e, #e7be90 12%, #8fa9bd 22%, #7d6454 32%, #c4a88e 45%, #fff0d8 52%, #c99bb3 62%, #86a3ae 72%, #8a6a55 84%, #a07a5e);
   color: #faf6f0;
   box-shadow: 0 10px 24px -10px #080504, inset 0 1px 0 #fce5ca80;
   text-decoration: none;

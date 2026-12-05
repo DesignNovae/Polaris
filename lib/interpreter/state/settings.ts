@@ -69,6 +69,11 @@ export function hydrateSettings(): void {
     }
   })();
 
+  // The interpreter itself always starts off. Language, size and layout are
+  // remembered, but a toggle saved from one exam must not open a signing panel
+  // over every later one; within a visit the module store still carries it
+  // between the learn and exam tabs.
+  stored = { ...stored, enabled: false };
   state = hasExplicitChoice ? stored : { ...stored, reducedMotion: prefersReduced };
   emit();
 }

@@ -66,9 +66,13 @@ export function NoticePaper({ notice, date, onDisplayed, onClose }: Props) {
   }, [mounted]);
   useEffect(() => {
     if (!mounted || ready || failed) return;
-    const timer = setTimeout(() => setFailed(true), 15000);
+    // A paper that loads reports ready on its first frame (well under a
+    // second). A frame that finished loading without saying so was blocked
+    // (an extension, a strict embed policy) or has no WebGL: show the plain
+    // paper after a short wait instead of a 15-second spinner.
+    const timer = setTimeout(() => setFailed(true), loaded ? 4000 : 8000);
     return () => clearTimeout(timer);
-  }, [mounted, ready, failed]);
+  }, [mounted, ready, failed, loaded]);
   useEffect(() => {
     if (!loaded || !mounted) return;
     const controller = new AbortController();
@@ -154,7 +158,7 @@ export function NoticePaper({ notice, date, onDisplayed, onClose }: Props) {
           {mounted && (
             <iframe
               ref={frame}
-              src="/effects/notice-paper.html?v=3"
+              src="/effects/notice-paper.html?v=4"
               sandbox="allow-scripts"
               title="Polaris interactive notice paper — drag to turn"
               onLoad={() => setLoaded(true)}

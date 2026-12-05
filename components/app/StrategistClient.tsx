@@ -136,7 +136,7 @@ export function StrategistClient({
   const [providers, setProviders] = useState<ProviderInfo[]>([]);
   const [model, setModel] = useState<ModelChoice>("auto");
   const [mode, setMode] = useState<Mode>("general");
-  const [routeMode, setRouteMode] = useState<CmpRouteMode>("balanced");
+  const [routeMode, setRouteMode] = useState<CmpRouteMode>("fast");
   const [allowPaid, setAllowPaid] = useState(false);
   const [offline, setOffline] = useState(false);
   // Guards the server write-through: skip until the saved pref has loaded.

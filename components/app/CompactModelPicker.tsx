@@ -52,7 +52,7 @@ const PRESETS: Array<{ id: CmpRouteMode; en: string; bn: string }> = [
 export function CompactModelPicker({
   theme,
   modeChip,
-  routeMode = "balanced",
+  routeMode = "fast",
   setRouteMode,
 }: Props) {
   const dark = theme === "dark";

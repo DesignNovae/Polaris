@@ -29,6 +29,7 @@ import { startCheckout } from "@/components/PlanGate";
 import { PLAN_CATALOG, formatMinor, type BillingCycle, type PlanId } from "@/lib/billing/plans";
 import { Icon } from "./ui";
 import { cn } from "@/lib/cn";
+import { openTrialInvite } from "@/components/billing/EliteTrialInvite";
 
 export type SubscriptionDto = {
   status?: string;
@@ -36,6 +37,8 @@ export type SubscriptionDto = {
   billingCycle?: "monthly" | "yearly";
   startedAt?: string;
   renewsAt?: string;
+  /** End of a fixed term, e.g. the free Elite week. */
+  expiresAt?: string;
   canceledAt?: string;
   priceMinor?: number;
   currency?: string;
@@ -51,8 +54,10 @@ export type MethodDto = {
 };
 
 export function BillingClient({
-  plan, subscription, methods: initialMethods, lifetimeSpend, succeededCount,
+  plan, subscription, methods: initialMethods, lifetimeSpend, succeededCount, trialEligible = false,
 }: {
+  /** May still claim the free Elite week: shows the invitation's way back in. */
+  trialEligible?: boolean;
   plan: PlanId;
   subscription: SubscriptionDto;
   methods: MethodDto[];
@@ -69,6 +74,8 @@ export function BillingClient({
 
   const canceled = subscription?.status === "canceled";
   const isPaid = plan !== "free";
+  // The free Elite week has no renewal to cancel and no price to show.
+  const onTrial = subscription?.status === "trial";
 
   async function subscriptionAction(action: "cancel" | "resume") {
     setSubBusy(true);
@@ -107,6 +114,21 @@ export function BillingClient({
 
   return (
     <div className="space-y-6">
+      {trialEligible && (
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-gradient-to-r from-[#2a1c14] to-[#3d2a1a] p-5 text-[#fff4e6] ring-1 ring-inset ring-[#e3b088]/30 shadow-card">
+          <div className="min-w-0">
+            <div className="font-serif text-[18px] font-bold">Your free Elite week is waiting</div>
+            <p className="mt-1 text-[12.5px] text-[#e9d6c1]/80">Seven days of every Elite feature. No card needed, and it returns to Free on its own.</p>
+          </div>
+          <button
+            type="button"
+            onClick={openTrialInvite}
+            className="h-10 shrink-0 rounded-full bg-gradient-to-b from-[#ffe7c9] via-[#e3b088] to-[#c9844d] px-5 text-[13px] font-semibold text-[#2c1810] shadow-[0_10px_24px_-12px_rgba(201,132,77,0.8)] transition-transform hover:-translate-y-px"
+          >
+            See the invitation
+          </button>
+        </div>
+      )}
       {/* ─── Current plan hero ─── */}
       <motion.div
         initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }}
@@ -127,7 +149,12 @@ export function BillingClient({
               </span>
               <StatusChip status={isPaid ? (subscription?.status ?? "active") : "free"} />
             </div>
-            {isPaid && subscription?.priceMinor != null && subscription.currency && (
+            {onTrial && subscription?.expiresAt && (
+              <div className="mt-2 text-[12.5px] text-white/75">
+                Your free Elite week · ends <span className="font-mono">{fmtDate(subscription.expiresAt)}</span>, then returns to Free on its own. Nothing is charged.
+              </div>
+            )}
+            {isPaid && !onTrial && subscription?.priceMinor != null && subscription.currency && (
               <div className="mt-2 text-[12.5px] text-white/75">
                 {formatMinor(subscription.priceMinor, subscription.currency)} / {subscription.billingCycle === "monthly" ? "month" : "year"}
                 {subscription.renewsAt && (
@@ -138,7 +165,7 @@ export function BillingClient({
             {!isPaid && <div className="mt-2 text-[12.5px] text-white/75">Forever free - upgrade when the roadmap outgrows it.</div>}
           </div>
           <div className="ml-auto flex items-center gap-2 flex-wrap">
-            {isPaid && (canceled ? (
+            {isPaid && !onTrial && (canceled ? (
               <button onClick={() => void subscriptionAction("resume")} disabled={subBusy}
                 className="h-9 px-4 rounded-full bg-white text-[#2a1d15] text-[12.5px] font-semibold hover:bg-white/90 transition-colors disabled:opacity-50">
                 {subBusy ? "…" : "Resume subscription"}

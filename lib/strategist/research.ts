@@ -274,6 +274,11 @@ ${speed.instruction} Stay under about ${speed.words} words.`;
     `<question>${input.userMessage}</question>`,
   ].join("\n");
 
+  // The answer must carry the conversation, not only the search: earlier
+  // turns go in as real turns so "and the second one?" or "make it shorter"
+  // refers to what was actually said.
+  const conversation = conversationMessages(input.history, userPrompt);
+
   // 5. Stream from the chosen provider, walking fallbacks on failure.
   const startedAt = Date.now();
   let answerText = "";
@@ -290,7 +295,7 @@ ${speed.instruction} Stay under about ${speed.words} words.`;
       for await (const chunk of route.chosen.provider.streamChat({
         model: route.chosen.model.id,
         system: fullSystem,
-        messages: [{ role: "user", content: userPrompt }],
+        messages: conversation,
         temperature: input.mode === "coding" ? 0.3 : 0.55,
         maxOutputTokens: speed.maxOutputTokens,
         thinkingLevel: speed.thinking,
@@ -480,3 +485,32 @@ async function* deterministicFallback(
 /** Used by the stream layer to pull `RouteResult` for logging. */
 export type { RouteResult };
 
+
+/**
+ * Recent turns followed by this turn's grounded prompt, shaped for providers
+ * that require a user-first, strictly alternating exchange: leading assistant
+ * turns are dropped and back-to-back turns from one side are merged. Long
+ * replies are clipped so history never crowds out the evidence blocks.
+ */
+function conversationMessages(
+  history: ResearchInput["history"],
+  userPrompt: string,
+): Array<{ role: "user" | "assistant"; content: string }> {
+  const turns = (history ?? [])
+    .filter((turn) => turn.text?.trim())
+    .slice(-8)
+    .map((turn) => ({
+      role: turn.role,
+      content: turn.text.length > 1800 ? `${turn.text.slice(0, 1800)}…` : turn.text,
+    }));
+  const out: Array<{ role: "user" | "assistant"; content: string }> = [];
+  for (const turn of [...turns, { role: "user" as const, content: userPrompt }]) {
+    if (!out.length && turn.role !== "user") continue;
+    const last = out[out.length - 1];
+    if (last && last.role === turn.role) last.content = `${last.content}
+
+${turn.content}`;
+    else out.push({ ...turn });
+  }
+  return out;
+}

@@ -120,7 +120,10 @@ export function RoadmapScheduleWorkspace({
             {selected.detailError && <p className="mt-2 text-[11px] text-rose-600 dark:text-rose-300">{selected.detailError}</p>}
           </div>
           <button
-            onClick={() => void onScheduleAction(selected.yearIndex !== undefined ? { yearIndex } : { unitIndex: selectedIndex })}
+            // A month inside the first year carries yearIndex 0, which the
+            // server rejects ("yearIndex: Invalid input"): only later years are
+            // generated as a block. Those months are generated one by one.
+            onClick={() => void onScheduleAction(deferredYear ? { yearIndex } : { unitIndex: selectedIndex })}
             disabled={scheduleBusy}
             className="rounded-full bg-ink text-paper px-4 py-2.5 text-[12px] font-semibold disabled:opacity-60"
           >

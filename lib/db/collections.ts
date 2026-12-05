@@ -73,6 +73,8 @@ export type DbUser = {
   /* Optional contact + avatar (editable from /account). */
   phone?: string;
   avatarUrl?: string;
+  /** The one-time 7-day Elite trial (lib/billing/trial.ts). ISO-8601 times. */
+  trial?: { activatedAt?: string; endsAt?: string; dismissedAt?: string };
   createdAt: Date;
 };
 

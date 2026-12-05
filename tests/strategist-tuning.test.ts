@@ -18,7 +18,8 @@ test("each speed changes how the model answers", () => {
 
 test("old and unknown speed names resolve safely", () => {
   assert.equal(speedTuning("advanced"), speedTuning("reasoning"));
-  assert.equal(speedTuning(undefined), speedTuning("balanced"));
+  // No stated speed means the product default, Fast.
+  assert.equal(speedTuning(undefined), speedTuning("fast"));
   assert.equal(speedTuning("turbo"), speedTuning("balanced"));
 });
 

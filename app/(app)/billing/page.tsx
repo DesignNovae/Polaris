@@ -11,16 +11,20 @@ import { requireSession } from "@/lib/authz";
 import { billingSummary, listPaymentMethods } from "@/lib/billing/service";
 import { BillingClient, type MethodDto, type SubscriptionDto } from "@/components/app/BillingClient";
 import type { PlanId } from "@/lib/billing/plans";
+import { getUserById } from "@/lib/db/collections";
+import { trialState } from "@/lib/billing/trial";
 
 export const metadata = { title: "Billing" };
 export const dynamic = "force-dynamic";
 
 export default async function BillingPage() {
   const user = await requireSession();
-  const [summary, methods] = await Promise.all([
+  const [summary, methods, account] = await Promise.all([
     billingSummary(user.id),
     listPaymentMethods(user.id),
+    getUserById(user.id),
   ]);
+  const trial = account ? trialState({ ...account, role: user.role }) : null;
 
   return (
     <div className="px-4 sm:px-6 lg:px-8 py-5 lg:py-7 max-w-[1080px] mx-auto">
@@ -47,6 +51,7 @@ export default async function BillingPage() {
         })) satisfies MethodDto[]}
         lifetimeSpend={summary.lifetimeSpend}
         succeededCount={summary.succeededCount}
+        trialEligible={Boolean(trial?.eligible)}
       />
     </div>
   );

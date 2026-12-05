@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server";
 import { z } from "zod";
 import { parseJson, withErrorHandling } from "@/lib/api/respond";
-import { requireSession } from "@/lib/authz";
+import { requireActor } from "@/lib/authz";
 import { createExamSession } from "@/lib/exams/service";
 
 export const runtime = "nodejs";
@@ -21,7 +21,7 @@ const createSchema = z.object({
 });
 
 export const POST = withErrorHandling(async (req: NextRequest) => {
-  const user = await requireSession();
+  const user = await requireActor();
   const body = createSchema.parse(await parseJson(req));
   return Response.json(await createExamSession(user.id, body.mode, {
     policy: body.policy,

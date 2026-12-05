@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server";
 import { z } from "zod";
 import { withErrorHandling } from "@/lib/api/respond";
-import { requireSession } from "@/lib/authz";
+import { requireActor } from "@/lib/authz";
 import { generateGemmaText, answeredModel, hasGemmaKey } from "@/lib/llm/gemma";
 import { getPublicExamResult, saveExamCoachFeedback } from "@/lib/exams/service";
 import type { ExamCoachFeedback } from "@/lib/exams/types";
@@ -50,7 +50,7 @@ function fallback(result: Awaited<ReturnType<typeof getPublicExamResult>>): Exam
 }
 
 export const POST = withErrorHandling(async (req: NextRequest, { params }: Context) => {
-  const user = await requireSession();
+  const user = await requireActor();
   const { id } = await params;
   const result = await getPublicExamResult(user.id, id);
   if (result.coachFeedback?.source === "gemma-4") return Response.json(result.coachFeedback);

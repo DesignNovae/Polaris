@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server";
 import { z } from "zod";
 import { withErrorHandling } from "@/lib/api/respond";
-import { requireSession } from "@/lib/authz";
+import { requireActor } from "@/lib/authz";
 import { getSpeakingRecording, saveSpeakingRecording } from "@/lib/exams/service";
 
 export const runtime = "nodejs";
@@ -16,7 +16,7 @@ const metadataSchema = z.object({
 });
 
 export const POST = withErrorHandling(async (req: NextRequest, { params }: Context) => {
-  const user = await requireSession();
+  const user = await requireActor();
   const { id } = await params;
   const form = await req.formData();
   const body = metadataSchema.parse({
@@ -30,7 +30,7 @@ export const POST = withErrorHandling(async (req: NextRequest, { params }: Conte
 });
 
 export const GET = withErrorHandling(async (req: NextRequest, { params }: Context) => {
-  const user = await requireSession();
+  const user = await requireActor();
   const { id } = await params;
   const itemId = z.string().min(3).max(100).parse(req.nextUrl.searchParams.get("itemId"));
   const recording = await getSpeakingRecording(user.id, id, itemId);

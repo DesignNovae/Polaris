@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server";
 import { z } from "zod";
 import { ok, withErrorHandling, parseJson } from "@/lib/api/respond";
-import { requireSession } from "@/lib/authz";
+import { requireActor } from "@/lib/authz";
 import { recordProgress } from "@/lib/progress/record";
 import { buildReplanProposal, applyReplanProposal } from "@/lib/exams/replan-bridge";
 
@@ -19,7 +19,7 @@ type Context = { params: Promise<{ id: string }> };
  * userId inside the bridge.
  */
 export const GET = withErrorHandling(async (_req: NextRequest, { params }: Context) => {
-  const user = await requireSession();
+  const user = await requireActor();
   const { id } = await params;
   return ok({ proposal: await buildReplanProposal(user.id, id) });
 });
@@ -29,7 +29,7 @@ const bodySchema = z.object({
 });
 
 export const POST = withErrorHandling(async (req: NextRequest, { params }: Context) => {
-  const user = await requireSession();
+  const user = await requireActor();
   const { id } = await params;
   const { accept } = bodySchema.parse(await parseJson(req));
 

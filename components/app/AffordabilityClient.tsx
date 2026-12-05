@@ -630,7 +630,7 @@ function Programme({ assessment, years }: { assessment: Assessment; years: numbe
         <h3 className="font-serif text-[17px] font-bold text-ink">Year by year</h3>
         <span className="text-[12px] text-ink-dim">Paid so far against what your budget has put aside</span>
       </div>
-      <div className="mt-5 flex h-36 items-end gap-2 sm:gap-3">
+      <div className="mt-7 flex h-40 items-end gap-2 sm:gap-3">
         <AnimatePresence initial={false} mode="popLayout">
           {Array.from({ length: years }, (_, i) => {
             const spent = assessment.netAnnualBdt * (i + 1);
@@ -647,21 +647,36 @@ function Programme({ assessment, years }: { assessment: Assessment; years: numbe
                 className="relative flex h-full min-w-0 flex-1 flex-col items-center justify-end"
               >
                 <div className="relative w-full flex-1">
-                  <motion.div
-                    className="absolute inset-x-0 bottom-0 rounded-t-md border-t-2 border-dashed border-aurora-500/80 bg-aurora-500/[0.07]"
-                    initial={false}
-                    animate={{ height: `${Math.min(100, (saved / top) * 100)}%` }}
-                    transition={{ duration: reduce ? 0 : 0.5, ease: EASE }}
-                  />
+                  {/* Paid by the end of this year. */}
                   <motion.div
                     className={cn(
-                      "absolute inset-x-2 bottom-0 rounded-t-md shadow-[0_6px_14px_-6px_rgba(0,0,0,0.45)]",
+                      "absolute inset-x-1 bottom-0 rounded-t-md shadow-[0_6px_14px_-6px_rgba(0,0,0,0.45)]",
                       short ? "bg-gradient-to-t from-rose-700 to-rose-400" : "bg-gradient-to-t from-polaris-700 to-polaris-400",
                     )}
                     initial={false}
                     animate={{ height: `${Math.max(3, (spent / top) * 100)}%` }}
                     transition={{ duration: reduce ? 0 : 0.5, ease: EASE, delay: reduce ? 0 : i * 0.04 }}
                   />
+                  {/* Budget put aside by then, drawn in front of the bar so it
+                      stays readable however small it is next to the cost. */}
+                  <motion.div
+                    className="absolute inset-x-0 z-10 border-t-2 border-dashed border-aurora-300 drop-shadow-[0_1px_1px_rgba(0,0,0,0.6)]"
+                    initial={false}
+                    animate={{ bottom: `${Math.min(100, (saved / top) * 100)}%` }}
+                    transition={{ duration: reduce ? 0 : 0.5, ease: EASE }}
+                  />
+                  {/* What is still missing by this year. */}
+                  {spent > saved && (
+                    <motion.div
+                      className="absolute inset-x-0 z-10 pb-1 text-center text-[10.5px] font-semibold tabular-nums text-rose-700 dark:text-rose-300"
+                      initial={false}
+                      animate={{ bottom: `${Math.max(3, (spent / top) * 100)}%` }}
+                      transition={{ duration: reduce ? 0 : 0.5, ease: EASE }}
+                      style={{ translateY: "-100%" }}
+                    >
+                      -{formatBdt(spent - saved)}
+                    </motion.div>
+                  )}
                 </div>
                 <div className="mt-2 text-center leading-tight">
                   <div className="text-[11px] font-semibold text-ink">Year {i + 1}</div>
@@ -674,7 +689,8 @@ function Programme({ assessment, years }: { assessment: Assessment; years: numbe
       </div>
       <div className="mt-4 flex flex-wrap gap-x-5 gap-y-1.5 text-[11.5px] text-ink-dim">
         <span className="inline-flex items-center gap-1.5"><span className={cn("h-2.5 w-2.5 rounded-[3px]", short ? "bg-rose-500" : "bg-polaris-500")} /> Paid so far{short && " (over budget)"}</span>
-        <span className="inline-flex items-center gap-1.5"><span className="w-3.5 border-t-2 border-dashed border-aurora-500" /> Budget put aside</span>
+        <span className="inline-flex items-center gap-1.5"><span className="w-3.5 border-t-2 border-dashed border-aurora-300" /> Budget put aside</span>
+        {short && <span className="inline-flex items-center gap-1.5 font-semibold text-rose-700 dark:text-rose-300">-৳ Shortfall by then</span>}
       </div>
     </Card>
   );

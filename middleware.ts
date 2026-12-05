@@ -1,6 +1,7 @@
 import { clerkMiddleware } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 import { isUnknownDemoSection } from "@/lib/demo/sections";
+import { DEMO_VISITOR_COOKIE, DEMO_VISITOR_MAX_AGE, isDemoVisitorId } from "@/lib/demo/visitor-cookie";
 
 /**
  * Auth gate for the protected areas.
@@ -57,9 +58,30 @@ export default clerkMiddleware(async (auth, req) => {
     // with a real 404 status instead of a streamed 200.
     return NextResponse.rewrite(new URL("/_polaris-not-found", req.url));
   }
+  // Every demo visitor gets a private id, so the exam and practice features
+  // the demo offers can keep that visitor's own attempts (lib/demo/visitor).
+  const visitorId = req.cookies.get(DEMO_VISITOR_COOKIE)?.value;
+  if (req.nextUrl.pathname === "/demo" || req.nextUrl.pathname.startsWith("/demo/")) {
+    const res = NextResponse.next();
+    if (!isDemoVisitorId(visitorId)) {
+      res.cookies.set(DEMO_VISITOR_COOKIE, crypto.randomUUID(), {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: req.nextUrl.protocol === "https:",
+        path: "/",
+        maxAge: DEMO_VISITOR_MAX_AGE,
+      });
+    }
+    return res;
+  }
+
   if (!isProtectedPath(req.nextUrl.pathname)) return NextResponse.next();
 
   const { userId } = await auth();
+  // Mock exams run on their own pages; a demo visitor may take them too.
+  if (!userId && isDemoVisitorId(visitorId) && /^\/exams(\/|$)/.test(req.nextUrl.pathname)) {
+    return NextResponse.next();
+  }
   if (!userId) {
     const signIn = new URL("/signin", req.url);
     signIn.searchParams.set(

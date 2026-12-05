@@ -63,7 +63,7 @@ const TUNING: Record<"fast" | "balanced" | "reasoning", SpeedTuning> = {
 };
 
 export function speedTuning(mode: RouteMode | string | undefined): SpeedTuning {
-  if (mode === "fast") return TUNING.fast;
+  if (mode === "fast" || mode === undefined) return TUNING.fast;
   if (mode === "reasoning" || mode === "advanced") return TUNING.reasoning;
   return TUNING.balanced;
 }

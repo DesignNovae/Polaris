@@ -74,7 +74,12 @@ function useNavContext(): NavCtx {
 
   return ctx;
 }
-export function Nav() {
+/**
+ * `overlay` floats the header over the page instead of pushing it down. The
+ * landing hero pads for it itself, and without this its glow was clipped in a
+ * hard line 52px from the top, where the header's own strip ended.
+ */
+export function Nav({ overlay = false }: { overlay?: boolean } = {}) {
   const { t, lang, setLang } = useLang();
   useRegisterLanguageControl();
   const { data: session, status } = useSession();
@@ -165,7 +170,7 @@ export function Nav() {
   );
 
   return (
-    <header className="sticky top-0 z-40 w-full pointer-events-none">
+    <header className={cn("sticky top-0 z-40 w-full pointer-events-none", overlay && "h-0")}>
       <div className="pt-4 px-4 sm:px-6">
         <div className="pointer-events-auto mx-auto flex max-w-7xl items-center justify-between gap-4">
           {/* Brand (no pill, floats free) */}
@@ -270,8 +275,10 @@ export function Nav() {
             )}
           </div>
 
-          {/* Mobile hamburger */}
-          <div className="xl:hidden"><NoticeBell /></div>
+          {/* Bell and menu sit together on the right; as separate flex children
+              justify-between pushed the bell into the middle of the bar. */}
+          <div className="flex items-center gap-2 xl:hidden">
+          <NoticeBell />
           <button
             onClick={() => setOpen((o) => !o)}
             className={cn(
@@ -283,6 +290,7 @@ export function Nav() {
           >
             {open ? <CloseIcon /> : <MenuIcon />}
           </button>
+          </div>
         </div>
       </div>
 

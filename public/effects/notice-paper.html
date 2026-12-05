@@ -739,7 +739,9 @@ function frame(){
   if(wantCursor !== cursorNow){ cursorNow = wantCursor; document.body.style.cursor = wantCursor; }
 
   renderer.render(scene,camera);
-  if(intro > .85 && !window.polarisReady) { window.polarisReady = true; parent.postMessage({type:'polaris-paper-ready'},'*'); }
+  /* Ready on the first rendered frame, so the host reveals the paper while it
+     is still rising: the entrance is the point, not a hidden warm-up. */
+  if(intro > 0 && !window.polarisReady) { window.polarisReady = true; parent.postMessage({type:'polaris-paper-ready'},'*'); }
 }
 
 function boot(){

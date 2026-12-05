@@ -26,6 +26,8 @@ import { requireSession } from "@/lib/authz";
 import { getUserById, getProfile, getLinksForStudent } from "@/lib/db/collections";
 import { getDb } from "@/lib/db/mongodb";
 import { Card, Pill, Tag } from "@/components/app/ui";
+import { LiveAvatar } from "@/components/app/LiveAvatar";
+import { resolveAvatarUrl } from "@/lib/avatars/presets";
 import { SettingsProfileForm } from "@/components/app/SettingsProfileForm";
 import { SettingsPasswordForm } from "@/components/app/SettingsPasswordForm";
 import { SettingsReminders } from "@/components/app/SettingsReminders";
@@ -241,6 +243,17 @@ export default async function SettingsPage() {
     <Card className="p-4 bg-paper-soft shadow-none dark:bg-white/[0.04]">
       <div className="text-[11px] uppercase tracking-wider text-ink-muted font-medium mb-2">
         Account snapshot
+      </div>
+      <div className="mb-3 flex items-center gap-2.5">
+        <LiveAvatar
+          fallback={resolveAvatarUrl(u.avatarUrl, u._id?.toString() ?? u.email)}
+          initials={u.name.split(/\s+/).slice(0, 2).map((p) => p[0]?.toUpperCase() ?? "").join("") || "P"}
+          size={36}
+        />
+        <div className="min-w-0">
+          <div className="truncate text-[13px] font-semibold text-ink">{u.name}</div>
+          <div className="truncate text-[10.5px] text-ink-muted">{u.email}</div>
+        </div>
       </div>
       <dl className="space-y-1.5 text-[12.5px]">
         <Row k="Plan" v={<Pill tone={planTone}>{plan}</Pill>} />

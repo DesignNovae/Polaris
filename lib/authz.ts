@@ -3,6 +3,7 @@ import { auth, currentUser } from "@clerk/nextjs/server";
 import { HttpError } from "@/lib/api/respond";
 import { planMeets } from "@/lib/features";
 import { isAdminEmail } from "@/lib/env";
+import { getDemoVisitor } from "@/lib/demo/visitor";
 import {
   upsertClerkUser,
   setUserPlan,
@@ -30,21 +31,8 @@ export type SessionUser = {
   plan: Plan;
 };
 
-/**
- * A paid term that has run out is free, whatever the stored column says.
- *
- * SSLCommerz is not a recurring processor: a payment buys a fixed term and
- * `subscription.expiresAt` is what ends it. Evaluating that here means access
- * cannot outlive the term just because no webhook happened to arrive - the old
- * failure mode was the opposite one, where an unrelated gateway event wrote
- * "free" over a paying customer.
- */
-export function effectivePlan(user: Pick<DbUser, "plan" | "subscription">): Plan {
-  if (user.plan === "free") return "free";
-  const expiresAt = user.subscription?.expiresAt;
-  if (!expiresAt) return user.plan; // manually granted, no term
-  return Date.parse(expiresAt) > Date.now() ? user.plan : "free";
-}
+export { effectivePlan } from "@/lib/billing/effective-plan";
+import { effectivePlan } from "@/lib/billing/effective-plan";
 
 /**
  * Resolve the Clerk session to an application user.
@@ -166,6 +154,22 @@ export async function requireSession(): Promise<SessionUser> {
 }
 
 /** Returns the session user if they have one of the allowed roles, else 403. */
+/**
+ * The signed-in user, or else the private demo visitor (see lib/demo/visitor).
+ * Only for features the demo must offer in full - exams and practice - whose
+ * records are keyed by this id and never read across ids.
+ */
+export async function getOptionalActor(): Promise<SessionUser | null> {
+  return (await getOptionalSession()) ?? (await getDemoVisitor());
+}
+
+/** Like requireSession, but a demo visitor also passes. */
+export async function requireActor(): Promise<SessionUser> {
+  const actor = await getOptionalActor();
+  if (!actor) throw new HttpError(401, "You must be signed in");
+  return actor;
+}
+
 export async function requireRole(...roles: UserRole[]): Promise<SessionUser> {
   const user = await requireSession();
   if (!roles.includes(user.role)) {

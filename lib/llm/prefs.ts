@@ -33,7 +33,9 @@ export type AiPreference = z.infer<typeof AiPrefSchema>;
 
 export const DEFAULT_AI_PREF: AiPreference = {
   choice: "auto",
-  mode: "balanced",
+  // Fast by default: short answers that arrive quickly. Balanced and Deep
+  // are one tap away in the composer.
+  mode: "fast",
   allowPaid: false,
   offline: false,
 };
