@@ -40,6 +40,7 @@ const TITLES: Record<string, { eyebrow: string; title: string }> = {
   resources:    { eyebrow: "Workspace", title: "Resources" },
   "action-lab": { eyebrow: "Workspace", title: "Action Lab" },
   passport:     { eyebrow: "Workspace", title: "Passport" },
+  achievements: { eyebrow: "Workspace", title: "Achievements" },
   cohort:       { eyebrow: "Workspace", title: "Benchmarks" },
   affordability:{ eyebrow: "Workspace", title: "Affordability" },
   connections:  { eyebrow: "Workspace", title: "Connections" },

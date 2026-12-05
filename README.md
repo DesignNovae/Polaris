@@ -12,7 +12,7 @@ Polaris turns a distant university goal into the next concrete task, keeps the p
 ![MongoDB](https://img.shields.io/badge/MongoDB-7-47A248?style=flat-square&logo=mongodb&logoColor=white)
 ![Clerk](https://img.shields.io/badge/Auth-Clerk-6C47FF?style=flat-square&logo=clerk&logoColor=white)
 ![Gemma](https://img.shields.io/badge/AI-Gemma%204-8B5E3C?style=flat-square&logo=google&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-144%20passing-43705A?style=flat-square)
+![Tests](https://img.shields.io/badge/tests-195%20passing-43705A?style=flat-square)
 
 [Quick start](#quick-start) · [Architecture](#architecture) · [Configuration](#configuration) · [ASL setup](docs/SIGN_LANGUAGE_PRODUCTION.md) · [Retrieval design](docs/RAG.md)
 
@@ -49,11 +49,17 @@ You give Polaris a target — a country, a tier, a degree, a timeline. It genera
 
 The Strategist reads the student's own record alongside a knowledge base, using hybrid retrieval — BM25 for the exact terms, dense embeddings for the meaning, fused into one ranking. It streams answers with citations, checks that the citations actually support what was said, and flags figures it cannot ground. Asking "why am I at 41% for MIT?" gets an answer about *this* profile, not admissions advice in general. [Retrieval design and evaluation →](docs/RAG.md)
 
+It keeps the thread: the last eight turns go to the model with every answer, so "and the second one?" or "make it shorter" refers to what was actually said. Every conversation is saved, whether it started on the Strategist page, in the docked side panel, or from a starter prompt. Four modes (General, Research, Study, Coding) change how it answers, and a speed setting — **Fast** by default, Balanced, or Deep — trades length for time. Coding answers come back as a tagged code block, its real output, and a short walkthrough.
+
 ### 3 · Sit the paper under real conditions
 
-<img src="docs/screenshots/exam-lab-current.jpg" alt="Exam Lab with IELTS and SAT practice">
+<img src="docs/screenshots/action-lab-exam.png" alt="Exam Lab with the six timed mock exams">
 
-A full adaptive SAT, a SAT Math module, and all four IELTS papers — timed, autosaved, recoverable if the tab dies mid-attempt. When results arrive, Polaris proposes specific changes to next week's study blocks. The student reviews the proposal before anything moves; the plan is never rewritten behind their back.
+A full adaptive SAT, a SAT Math module, and all four IELTS papers — timed, autosaved, recoverable if the tab dies mid-attempt. Listening recordings have their own volume control, remembered across exams. When results arrive, Polaris proposes specific changes to next week's study blocks. The student reviews the proposal before anything moves; the plan is never rewritten behind their back.
+
+<img src="docs/screenshots/action-lab-ai-practice.png" alt="AI Practice: choose an exam, section and difficulty">
+
+AI Practice builds a fresh, original, section-length set on demand — IELTS Listening, Reading and Writing, or SAT Reading-and-Writing and Math — in reviewed batches, so the first questions are ready while the rest are still being written. Every attempt is saved and can be reopened later. The result screen shows accuracy by skill (weakest first, with a one-click drill set for it), a map of every question, first-half versus second-half stamina, the coach's notes, and a review filtered to the questions that were missed. Accessibility aids — a sign-language interpreter and a lip-reading version of the script — stay folded away until a student opens them.
 
 > Practice results are unofficial and do not predict an official SAT score or IELTS band. Polaris says so on the results screen too.
 
@@ -79,13 +85,13 @@ Action Lab is where the plan meets a real week. Smart Routine turns the hours a 
 
 <img src="docs/screenshots/deadlines.png" alt="Deadline tracking with risk and reminders">
 
-Every application deadline in one place, ranked by risk. Reminders go out by email or SMS on a schedule the student sets — SMS because in this market it is the channel that actually gets read.
+Every application deadline in one place, ranked by risk, with the next 7, 14 and 30 days summarised at the top. It opens on a month calendar; Agenda lists countdown cards by urgency and Board sorts deadlines into risk columns. Reminders go out by email or SMS on a schedule the student sets — SMS because in this market it is the channel that actually gets read.
 
 ### 7 · Find out whether the money works
 
 <img src="docs/screenshots/affordability.png" alt="Cost, aid, and the funding gap in BDT">
 
-Costs, aid, scholarships, and the remaining gap, in BDT, before a student spends a year preparing for a place the family cannot fund. Living costs come from official visa and maintenance requirements; tuition is a published range and is labelled as one.
+Costs, aid, scholarships, and the remaining gap, in BDT, before a student spends a year preparing for a place the family cannot fund. Pick a country and tier, set the family budget and expected aid, and a balance tips between what the family has and what the year costs. Below it, the cost splits into tuition and living, a year-by-year chart shows how far the budget falls behind, and scholarships are ranked by how much of the gap each would close. Living costs come from official visa and maintenance requirements; tuition is a published range and is labelled as one.
 
 ### 8 · See where you honestly stand
 
@@ -125,6 +131,9 @@ Achievements appear in their own section, marked as attested by Polaris rather t
 | Connections | Connect supported providers with explicit scopes and revocation. |
 | Consultants | Book verified mentors, with the first session free where offered. |
 | Billing | Plans and checkout through SSLCommerz — card, bKash, Nagad, Rocket. |
+| Free Elite week | Every new student is invited, once, to try Elite for seven days with no card. It ends on its own and the account returns to Free. |
+| Notices | Administrators publish announcements that open as a 3D paper over the current page. |
+| Keyboard | <kbd>⌘K</kbd> / <kbd>Ctrl K</kbd> opens search; <kbd>G</kbd> then a letter jumps to a page (<kbd>G</kbd> <kbd>U</kbd> for Universities, <kbd>G</kbd> <kbd>D</kbd> for Deadlines), as the sidebar shows on hover. |
 
 **University discovery**
 
@@ -156,7 +165,7 @@ Achievements appear in their own section, marked as attested by Polaris rather t
 
 </details>
 
-Workspace screenshots are captured at 2× from the public `/demo` routes by `npm run screenshots -- --scale 2`, with the docked Strategist panel closed, so they use seeded data and never contain a real student's name, email, or plan. The ASL, library, and Exam Lab images were captured by hand from a signed-in test account using public lesson material. [Screenshot notes →](docs/screenshots/README.md)
+Workspace screenshots are captured at 2× from the public `/demo` routes by `npm run screenshots -- --scale 2`, with the docked Strategist panel closed, so they use seeded data and never contain a real student's name, email, or plan. That includes Exam Lab and AI Practice, which now run in the demo. The ASL and library images were captured by hand from a signed-in test account using public lesson material. [Screenshot notes →](docs/screenshots/README.md)
 
 ---
 
@@ -196,7 +205,7 @@ CLERK_SECRET_KEY=your_clerk_secret_key
 npm run dev
 ```
 
-Open [localhost:3000](http://localhost:3000). The authenticated workspace uses MongoDB. `/demo` provides seeded product views, but the application still loads its environment configuration; it is not a replacement for configuring the required keys. Some live Action Lab features require sign-in.
+Open [localhost:3000](http://localhost:3000). The authenticated workspace uses MongoDB. `/demo` is the full Elite workspace with seeded data and no sign-in: mock exams and AI practice work there too, and each visitor's attempts are kept under a private, random browser id so they never mix with another visitor's or touch a real account. The demo still loads the application's environment configuration; it is not a replacement for configuring the required keys, and AI features need `GEMMA_API_KEY`.
 
 Use `npm run dev` during editing. For a production preview, stop the running server before rebuilding, then run `npm run build` and `npm run start`. An open tab can still reference chunks from a previous build; refresh it after replacing the build. Polaris also attempts one guarded reload for a failed application chunk, and disables service-worker caching on localhost. Other application errors are not automatically reloaded.
 
@@ -331,6 +340,8 @@ Configure `APP_URL`, MongoDB network access, and any enabled webhook, payment, n
 - Signing requests require a server-only bearer token and owner identity. The worker limits uploads and concurrent jobs and removes expired job directories.
 - The current signing worker is designed for local use. Public exposure requires additional isolation, access controls, and resource limits.
 - Published student passports use unlisted URLs; teacher and family views apply role-specific scopes.
+- Demo visitors get a random, httpOnly cookie id (`demo-…`) that only exam and practice routes accept. Their records are scoped to that id, demo AI calls share a per-address budget, and a demo id never reaches an account's data.
+- The free Elite week is granted once per account by a single conditional database write, and access ends through the same `expiresAt` check that ends paid terms.
 - Acceptance estimates and AI-generated practice are advisory. They are not admissions guarantees or official exam scores.
 - Video metadata is checked when the catalog is refreshed. A third-party uploader can later remove a video or change embedding availability.
 - ASL accuracy depends on transcription and model output. BSL and ISL are not supported in the live production path; generated signing needs an ASL-fluent review.

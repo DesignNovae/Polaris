@@ -10,11 +10,10 @@
  * Every target is a public /demo route, so captures use seeded data and never
  * put a real student's email, name, or plan into a committed image.
  *
- * Not covered here: docs/screenshots/action-lab-{exam,ai-practice,essay,video}.png.
- * Those Action Lab tabs load from authenticated endpoints (the exam catalog, the
- * practice generator, the lesson finder), so in /demo they render empty or with
- * a "session has expired" notice. They were captured by hand from a signed-in
- * session and must be re-taken by hand if the UI changes.
+ * Exam Lab and AI Practice are captured here too: the demo gives every visitor
+ * a private id (lib/demo/visitor.ts), so the exam catalog and practice studio
+ * load in /demo like they do for an account. Still by hand:
+ * docs/screenshots/action-lab-{essay,video}.png and the signed-in .jpg captures.
  *
  * Usage:
  *   npm run dev                    # in another terminal
@@ -77,7 +76,8 @@ const PAGE_HELPERS = `
      * Match the leaf, then click its button.
      */
     clickTab(label) {
-      const leaf = [...document.querySelectorAll("span, div")]
+      // Headings too: the Exam Lab mode cards label themselves with an <h2>.
+      const leaf = [...document.querySelectorAll("span, div, h2, h3")]
         .find((n) => n.children.length === 0 && n.textContent.trim() === label);
       const btn = leaf && leaf.closest("button");
       if (btn) btn.click();
@@ -90,12 +90,12 @@ const PAGE_HELPERS = `
       return !!main;
     },
     closeSidePanel() {
-      const open = document.querySelector('[placeholder*="Ask anything about your path"]');
-      if (!open) return false;
-      // The toggle is named by title=, not aria-label=.
-      const toggle = document.querySelector('[title="Open the Strategist"]');
+      // The demo opens the docked Strategist by default. The top bar's
+      // toggle flips <html data-agent-open>, which the shell reads.
+      if (document.documentElement.dataset.agentOpen === "false") return false;
+      const toggle = document.querySelector('[aria-label="Toggle Strategist"]');
       if (toggle) toggle.click();
-      return true;
+      return !!toggle;
     },
   };
 `;
@@ -158,6 +158,30 @@ const TARGETS = [
       "setTimeout(() => window.__shot.scrollMain(200), 1800)",
     afterPrep: 3500,
     caption: "Action Lab: Evidence Graph",
+  },
+  {
+    name: "action-lab-exam",
+    path: "/demo/action-lab",
+    settle: 3500,
+    prep:
+      "window.__shot.closeSidePanel();" +
+      "window.__shot.clickTab('Exam Lab');" +
+      "setTimeout(() => window.__shot.scrollMain(330), 2200)",
+    afterPrep: 4500,
+    caption: "Exam Lab: mock exams",
+  },
+  {
+    name: "action-lab-ai-practice",
+    path: "/demo/action-lab",
+    settle: 3500,
+    prep:
+      "window.__shot.closeSidePanel();" +
+      "window.__shot.clickTab('Exam Lab');" +
+      // The exam studio loads on demand; wait for its cards before choosing.
+      "setTimeout(() => window.__shot.clickTab('AI Practice'), 3500);" +
+      "setTimeout(() => window.__shot.scrollMain(330), 6500)",
+    afterPrep: 9000,
+    caption: "Exam Lab: AI practice studio",
   },
   {
     name: "resources",
