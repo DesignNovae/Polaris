@@ -199,7 +199,7 @@ export default function AdminKnowledgePage() {
             <button
               onClick={reindex}
               disabled={busy}
-              className="rounded-full border border-polaris-300 bg-white px-4 py-1.5 text-sm text-ink hover:bg-polaris-50 transition-colors disabled:opacity-50"
+              className="rounded-full border border-polaris-300 dark:border-white/[0.12] bg-paper-card px-4 py-1.5 text-sm text-ink hover:bg-polaris-500/10 transition-colors disabled:opacity-50"
             >
               {busy ? "Working…" : "Re-embed"}
             </button>
@@ -236,7 +236,7 @@ export default function AdminKnowledgePage() {
                 value={draft.title}
                 onChange={(e) => setDraft({ ...draft, title: e.target.value })}
                 placeholder="Chevening eligibility criteria"
-                className="mt-1 w-full rounded-xl border border-polaris-200 bg-white px-3 py-2 text-sm text-ink focus:border-polaris-400 focus:outline-none"
+                className="mt-1 w-full rounded-xl border border-polaris-200 dark:border-white/[0.12] bg-paper-card px-3 py-2 text-sm text-ink focus:border-polaris-400 focus:outline-none"
               />
             </label>
             <label className="text-xs text-ink-dim">
@@ -245,7 +245,7 @@ export default function AdminKnowledgePage() {
                 value={draft.sourceUrl}
                 onChange={(e) => setDraft({ ...draft, sourceUrl: e.target.value })}
                 placeholder="https://www.chevening.org/scholarships/eligibility/"
-                className="mt-1 w-full rounded-xl border border-polaris-200 bg-white px-3 py-2 text-sm text-ink focus:border-polaris-400 focus:outline-none"
+                className="mt-1 w-full rounded-xl border border-polaris-200 dark:border-white/[0.12] bg-paper-card px-3 py-2 text-sm text-ink focus:border-polaris-400 focus:outline-none"
               />
             </label>
             <label className="text-xs text-ink-dim">
@@ -254,7 +254,7 @@ export default function AdminKnowledgePage() {
                 value={draft.tags}
                 onChange={(e) => setDraft({ ...draft, tags: e.target.value })}
                 placeholder="uk, scholarship, masters"
-                className="mt-1 w-full rounded-xl border border-polaris-200 bg-white px-3 py-2 text-sm text-ink focus:border-polaris-400 focus:outline-none"
+                className="mt-1 w-full rounded-xl border border-polaris-200 dark:border-white/[0.12] bg-paper-card px-3 py-2 text-sm text-ink focus:border-polaris-400 focus:outline-none"
               />
             </label>
             <label className="text-xs text-ink-dim">
@@ -263,7 +263,7 @@ export default function AdminKnowledgePage() {
                 value={draft.verifiedAt}
                 onChange={(e) => setDraft({ ...draft, verifiedAt: e.target.value })}
                 placeholder="2026-08-31"
-                className="mt-1 w-full rounded-xl border border-polaris-200 bg-white px-3 py-2 text-sm text-ink focus:border-polaris-400 focus:outline-none"
+                className="mt-1 w-full rounded-xl border border-polaris-200 dark:border-white/[0.12] bg-paper-card px-3 py-2 text-sm text-ink focus:border-polaris-400 focus:outline-none"
               />
             </label>
           </div>
@@ -273,7 +273,7 @@ export default function AdminKnowledgePage() {
             <textarea
               value={draft.body}
               onChange={(e) => setDraft({ ...draft, body: e.target.value })}
-              className="mt-1 w-full h-64 rounded-xl border border-polaris-200 bg-white px-3 py-2 text-sm text-ink focus:border-polaris-400 focus:outline-none"
+              className="mt-1 w-full h-64 rounded-xl border border-polaris-200 dark:border-white/[0.12] bg-paper-card px-3 py-2 text-sm text-ink focus:border-polaris-400 focus:outline-none"
             />
           </label>
           <p
@@ -290,7 +290,7 @@ export default function AdminKnowledgePage() {
           <div className="mt-3 flex gap-2">
             <button
               onClick={() => setEditingId(null)}
-              className="rounded-full border border-polaris-300 bg-white px-4 py-2 text-sm text-ink hover:bg-polaris-50 transition-colors"
+              className="rounded-full border border-polaris-300 dark:border-white/[0.12] bg-paper-card px-4 py-2 text-sm text-ink hover:bg-polaris-500/10 transition-colors"
             >
               Cancel
             </button>
@@ -330,7 +330,7 @@ export default function AdminKnowledgePage() {
               <div className="flex shrink-0 gap-2">
                 <button
                   onClick={() => startEdit(item)}
-                  className="text-xs rounded-full border border-polaris-300 px-3 py-1 text-ink-dim hover:bg-polaris-50 transition-colors"
+                  className="text-xs rounded-full border border-polaris-300 dark:border-white/[0.12] px-3 py-1 text-ink-dim hover:bg-polaris-500/10 transition-colors"
                 >
                   Edit
                 </button>

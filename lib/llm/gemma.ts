@@ -98,6 +98,8 @@ export type GemmaTextRequest = {
   thinkingLevel?: "minimal" | "high";
   abortSignal?: AbortSignal;
   apiKey?: string | null;
+  /** How long Gemma may take before a backup answers. Deep answers need longer. */
+  patienceMs?: number;
   /** Told which model produced the answer, so traces can report it truthfully. */
   onModel?: (model: string) => void;
 };
@@ -134,7 +136,7 @@ export async function generateGemmaText(
   const backup = getBackupModelId();
   const groq = groqConfig();
   type Step = { provider: "google" | "groq"; model: string; patience?: number };
-  const plan: Step[] = [{ provider: "google", model: primary, patience: backup || groq ? PRIMARY_PATIENCE_MS : undefined }];
+  const plan: Step[] = [{ provider: "google", model: primary, patience: backup || groq ? (request.patienceMs ?? PRIMARY_PATIENCE_MS) : undefined }];
   if (backup) plan.push({ provider: "google", model: backup, patience: groq ? PRIMARY_PATIENCE_MS : undefined });
   if (groq) plan.push({ provider: "groq", model: groq.model });
   else plan.push({ provider: "google", model: backup ?? primary });

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { ExamPreflight } from "@/components/exams/ExamPreflight";
 
 export const metadata: Metadata = {
-  title: "SAT Math Module Practice | Polaris",
+  title: "SAT Math Module Practice",
   description: "A timed, unofficial SAT-style Math practice module with autosave and domain analytics.",
 };
 

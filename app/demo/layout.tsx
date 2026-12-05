@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { LeftNav } from "@/components/app/LeftNav";
+import { DEMO_AVATAR_URL } from "@/lib/avatars/presets";
 import { TopBar } from "@/components/app/TopBar";
 import { AgentChat } from "@/components/app/AgentChat";
 import { DemoWorkspaceSeed } from "@/components/demo/DemoWorkspaceSeed";
@@ -24,6 +25,7 @@ export default function DemoLayout({ children }: { children: React.ReactNode }) 
           activePathId={DEMO_PATHS[0].id}
           basePath="/demo"
           demo
+          avatarUrl={DEMO_AVATAR_URL}
         />
         <div className="flex-1 min-w-0 flex flex-col h-full">
           <TopBar basePath="/demo" demoUser={DEMO_USER} demoProgress={DEMO_PROGRESS} />

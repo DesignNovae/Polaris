@@ -65,7 +65,7 @@ export default function AdminRoadmapsPage() {
               <div className="flex items-center gap-2 flex-none">
                 <button
                   onClick={() => setExpanded(expanded === r.id ? null : r.id)}
-                  className="text-xs rounded-full border border-polaris-300 px-3 py-1 text-ink-dim hover:bg-polaris-50 transition-colors"
+                  className="text-xs rounded-full border border-polaris-300 dark:border-white/[0.12] px-3 py-1 text-ink-dim hover:bg-polaris-500/10 transition-colors"
                 >
                   {expanded === r.id ? "Hide" : "View"}
                 </button>

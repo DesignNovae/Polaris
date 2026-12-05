@@ -30,17 +30,37 @@ type Props = {
   activePathId: string;
   basePath?: string;
   demo?: boolean;
+  /** The student's avatar when it is small enough to send with the page. */
+  avatarUrl?: string;
 };
 
 export function LeftNav({
   plan, studentName, studentInitials, studentGrade, paths, activePathId,
-  basePath = "", demo = false,
+  basePath = "", demo = false, avatarUrl: initialAvatar = "",
 }: Props) {
   const pathname = usePathname();
   const activeId = basePath ? (pathname.split("/")[2] || "roadmap") : pathname.split("/")[1];
 
   // Mobile drawer state - below lg the nav slides over the content.
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [avatarUrl, setAvatarUrl] = useState(initialAvatar);
+  useEffect(() => {
+    function onAvatar(e: Event) {
+      const url = (e as CustomEvent<{ url: string }>).detail?.url;
+      if (url) setAvatarUrl(url);
+    }
+    window.addEventListener("polaris:avatarUpdated", onAvatar);
+    return () => window.removeEventListener("polaris:avatarUpdated", onAvatar);
+  }, []);
+  const currentLabel = [...NAV, ...NAV_FOOTER].find((item) => item.id === activeId)?.label ?? "Menu";
+  // The page name shows on arrival, then tucks away so only the compact
+  // circle stays on screen. Hover or keyboard focus brings it back.
+  const [labelShown, setLabelShown] = useState(true);
+  useEffect(() => {
+    setLabelShown(true);
+    const t = setTimeout(() => setLabelShown(false), 3500);
+    return () => clearTimeout(t);
+  }, [pathname]);
   useEffect(() => { setMobileOpen(false); }, [pathname]); // close on navigation
   useEffect(() => {
     function onKey(e: KeyboardEvent) { if (e.key === "Escape") setMobileOpen(false); }
@@ -50,18 +70,46 @@ export function LeftNav({
 
   return (
     <>
-    {/* Hamburger - mobile only */}
+    {/* Menu pill - mobile only. It inverts the theme (dark on paper, light
+        on dark) so it never sinks into the page, and names the current page
+        so it doubles as a "you are here" marker. */}
     <button
       onClick={() => setMobileOpen(true)}
-      aria-label="Open navigation"
+      aria-label={`Open navigation, current page ${currentLabel}`}
+      aria-expanded={mobileOpen}
       className={cn(
-        "lg:hidden fixed bottom-5 left-5 z-40 h-12 w-12 rounded-full app-glass-dark text-paper",
-        "flex items-center justify-center shadow-pop ring-1 ring-inset ring-white/[0.12]",
-        "active:scale-95 transition-transform",
+        "group lg:hidden fixed bottom-[calc(1.25rem+env(safe-area-inset-bottom))] left-5 z-40",
+        "inline-flex h-12 items-center rounded-full bg-ink p-1.5 text-paper",
+        "ring-1 ring-inset ring-polaris-400/40",
+        "shadow-[0_10px_28px_-10px_rgba(20,12,8,0.6),0_2px_6px_-2px_rgba(20,12,8,0.35)]",
+        "transition-[transform,box-shadow,padding] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.97]",
+        labelShown ? "pr-4" : "hover:pr-4 focus-visible:pr-4",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-polaris-400",
         mobileOpen && "hidden",
       )}
     >
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+      <span
+        aria-hidden
+        className="relative inline-flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-[#c47d4e] to-[#8b5e3c] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25)]"
+      >
+        {/* Staggered bars settle into an even stack on hover and press. */}
+        <span className="flex w-[15px] flex-col items-start gap-[3.5px]">
+          <span className="h-[2px] w-full rounded-full bg-current" />
+          <span className="h-[2px] w-[62%] rounded-full bg-current transition-[width] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:w-full group-active:w-full" />
+          <span className="h-[2px] w-[82%] rounded-full bg-current transition-[width] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:w-full group-active:w-full" />
+        </span>
+      </span>
+      <span
+        className={cn(
+          "overflow-hidden whitespace-nowrap text-[13.5px] font-semibold tracking-[-0.005em]",
+          "transition-[max-width,opacity,margin] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none",
+          labelShown
+            ? "ml-2.5 max-w-[9.5rem] opacity-100"
+            : "ml-0 max-w-0 opacity-0 group-hover:ml-2.5 group-hover:max-w-[9.5rem] group-hover:opacity-100 group-focus-visible:ml-2.5 group-focus-visible:max-w-[9.5rem] group-focus-visible:opacity-100",
+        )}
+      >
+        {currentLabel}
+      </span>
     </button>
 
     {/* Backdrop - mobile only */}
@@ -111,9 +159,14 @@ export function LeftNav({
 
       {/* User */}
       <div className="border-t border-white/[0.06] px-3 py-3 flex items-center gap-2.5">
-        <div className="h-8 w-8 rounded-full bg-polaris-500 text-white inline-flex items-center justify-center font-serif font-semibold text-xs">
-          {studentInitials}
-        </div>
+        {avatarUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={avatarUrl} alt="" className="h-8 w-8 shrink-0 rounded-full object-cover ring-1 ring-white/15" />
+        ) : (
+          <div className="h-8 w-8 rounded-full bg-polaris-500 text-white inline-flex items-center justify-center font-serif font-semibold text-xs">
+            {studentInitials}
+          </div>
+        )}
         <div className="min-w-0 flex-1">
           <div className="text-[13px] font-semibold text-paper truncate">{studentName}</div>
           <div className="text-[11px] text-paper/55 truncate">{studentGrade}</div>

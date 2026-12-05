@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import type { Lang } from "./strings";
 import { translateUiText } from "./bengali";
 import { cn } from "@/lib/cn";
+import { useHasLanguageControl } from "./language-control";
 
 type Props = {
   lang: Lang;
@@ -23,7 +24,6 @@ const SKIP_SELECTOR = [
   "[contenteditable='true']",
 ].join(",");
 
-const ROUTES_WITH_LANGUAGE_CONTROL = /^\/(?:demo|roadmap|strategist|deadlines|universities|resources|connections|partners|consultants|community|family|bookings|billing|transactions|settings|account|admin|case-studies|dashboard|monitor|university)(?:\/|$)/;
 
 function shouldSkip(node: Node): boolean {
   const element = node.nodeType === Node.ELEMENT_NODE
@@ -49,6 +49,8 @@ function translateTextNode(node: Text): void {
 
   textRecords.set(node, { original, translated });
   node.data = translated;
+  // Lets CSS drop wide letter-spacing from Bengali text only.
+  node.parentElement?.setAttribute("data-bn-text", "");
 }
 
 function translateElementAttributes(element: Element): void {
@@ -114,6 +116,7 @@ function localizeSubtree(root: Node): void {
 }
 
 function restoreEnglish(): void {
+  document.querySelectorAll("[data-bn-text]").forEach((element) => element.removeAttribute("data-bn-text"));
   for (const [node, record] of textRecords) {
     if (node.isConnected && node.data === record.translated) {
       node.data = record.original;
@@ -138,6 +141,9 @@ function restoreEnglish(): void {
 
 export function AutoLocalizer({ lang, setLang }: Props) {
   const pathname = usePathname();
+  // The floating dock is a fallback: it shows only where no page header
+  // (workspace top bar or site navigation) already offers EN/বাংলা.
+  const pageHasControl = useHasLanguageControl();
   const observerRef = useRef<MutationObserver | null>(null);
 
   useEffect(() => {
@@ -244,7 +250,7 @@ export function AutoLocalizer({ lang, setLang }: Props) {
     };
   }, [lang]);
 
-  const showDock = pathname !== "/" && !ROUTES_WITH_LANGUAGE_CONTROL.test(pathname);
+  const showDock = !pageHasControl;
   const isAuthRoute = /^\/(?:signin|signup|signout)(?:\/|$)/.test(pathname);
   if (!showDock) return null;
 

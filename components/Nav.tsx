@@ -19,8 +19,12 @@ import { useLang } from "@/lib/i18n/LangProvider";
 import { PLAN_LABELS } from "@/lib/features";
 import { cn } from "@/lib/cn";
 import { NoticeBell } from "@/components/notices/NoticeBell";
+import { useRegisterLanguageControl } from "@/lib/i18n/language-control";
+import { strings } from "@/lib/i18n/strings";
+import { StableText } from "@/components/ui/StableText";
+import { translateUiText } from "@/lib/i18n/bengali";
 
-type NavLink = { href: string; label: string; accent?: boolean };
+type NavLink = { href: string; label: string; accent?: boolean; variants?: string[] };
 type Theme = "dark" | "light";
 type NavCtx = { theme: Theme; activeAnchor: string };
 
@@ -72,6 +76,7 @@ function useNavContext(): NavCtx {
 }
 export function Nav() {
   const { t, lang, setLang } = useLang();
+  useRegisterLanguageControl();
   const { data: session, status } = useSession();
   const signOut = useSignOut();
   const [open, setOpen] = useState(false);
@@ -84,8 +89,8 @@ export function Nav() {
 
   const links: NavLink[] = [
     { href: "/", label: "Home" },
-    { href: "/#how", label: t.nav.howItWorks },
-    { href: "/#pricing", label: t.nav.pricing },
+    { href: "/#how", label: t.nav.howItWorks, variants: [strings.en.nav.howItWorks, strings.bn.nav.howItWorks] },
+    { href: "/#pricing", label: t.nav.pricing, variants: [strings.en.nav.pricing, strings.bn.nav.pricing] },
     { href: "/case-studies", label: "Case studies" },
     ...(session && !isViewer ? [{ href: "/roadmap", label: "Roadmap" }] : []),
     { href: "/demo", label: "Live demo", accent: true },
@@ -136,8 +141,9 @@ export function Nav() {
         onClick={() => setLang("en")}
         className={cn(
           "px-2.5 py-1 rounded-full transition-colors duration-150",
+          "font-medium",
           lang === "en"
-            ? onDark ? "bg-white/20 text-paper font-medium" : "bg-paper-card text-ink font-medium shadow-sm"
+            ? onDark ? "bg-white/20 text-paper" : "bg-paper-card text-ink shadow-sm"
             : onDark ? "text-paper/65 hover:text-paper" : "text-ink-dim hover:text-ink",
         )}
       >
@@ -147,8 +153,9 @@ export function Nav() {
         onClick={() => setLang("bn")}
         className={cn(
           "px-2.5 py-1 rounded-full transition-colors duration-150",
+          "font-medium",
           lang === "bn"
-            ? onDark ? "bg-white/20 text-paper font-medium" : "bg-paper-card text-ink font-medium shadow-sm"
+            ? onDark ? "bg-white/20 text-paper" : "bg-paper-card text-ink shadow-sm"
             : onDark ? "text-paper/65 hover:text-paper" : "text-ink-dim hover:text-ink",
         )}
       >
@@ -196,7 +203,7 @@ export function Nav() {
                     active ? activePill : l.accent ? accentColor : linkColor,
                   )}
                 >
-                  {l.label}
+                  <StableText text={l.label} variants={l.variants} />
                 </Link>
               );
             })}
@@ -233,7 +240,7 @@ export function Nav() {
                     onDark ? "text-paper hover:text-paper" : "text-ink hover:text-ink",
                   )}
                 >
-                  Sign out
+                  <StableText text="Sign out" />
                 </button>
               </>
             ) : (
@@ -422,7 +429,7 @@ function PlanBadge({ plan, onDark }: { plan: "free" | "pro" | "elite"; onDark?: 
         onDark ? styleDark : styleLight,
       )}
     >
-      {PLAN_LABELS[plan]}
+      <StableText text={PLAN_LABELS[plan]} variants={[PLAN_LABELS[plan], translateUiText(PLAN_LABELS[plan])]} />
     </span>
   );
 }

@@ -81,7 +81,7 @@ const SUGGESTIONS = [
 
 const MODES: Array<{ id: Mode; label: string; desc: string }> = [
   { id: "general",  label: "General",  desc: "Balanced co-pilot" },
-  { id: "research", label: "Research", desc: "Deep web research" },
+  { id: "research", label: "Research", desc: "Cited, cross-checked sources" },
   { id: "study",    label: "Study",    desc: "Step-by-step explainer" },
   { id: "coding",   label: "Coding",   desc: "Code-first" },
 ];
@@ -501,11 +501,11 @@ export function StrategistClient({
 
     try {
       if (demo) {
-        setThinking("Consulting Polaris…");
+        setThinking(routeMode === "reasoning" || routeMode === "advanced" ? "Thinking it through…" : "Consulting Polaris…");
         const response = await fetch("/api/demo/strategist", {
           method: "POST",
           headers: { "content-type": "application/json", ...gemmaHeaders() },
-          body: JSON.stringify({ message: text, history: recentTurns(messagesRef.current), section: "strategist", roadmapSummary: JSON.stringify(strategistContextPayload(roadmapStore.get())), knowledgeNotes: getBrowserKnowledgeNotes() }),
+          body: JSON.stringify({ message: text, history: recentTurns(messagesRef.current), section: "strategist", roadmapSummary: JSON.stringify(strategistContextPayload(roadmapStore.get())), knowledgeNotes: getBrowserKnowledgeNotes(), mode, routeMode }),
         });
         if (response.status === 429) {
           setMessages((m) => m.slice(0, -1));

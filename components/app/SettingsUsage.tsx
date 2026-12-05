@@ -88,7 +88,7 @@ export function SettingsUsage() {
             className={cn(
               "text-[11.5px] font-medium px-2.5 py-1 rounded-full ring-1 ring-inset transition-colors",
               days === d
-                ? "bg-polaris-100 ring-polaris-300 text-ink"
+                ? "bg-polaris-100 dark:bg-polaris-400/20 ring-polaris-300 text-ink"
                 : "bg-paper-card ring-polaris-200 text-ink-dim hover:text-ink hover:ring-polaris-300 dark:ring-white/[0.12]",
             )}
           >

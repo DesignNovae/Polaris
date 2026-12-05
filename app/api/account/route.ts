@@ -2,6 +2,7 @@ import { ok, withErrorHandling, parseJson, HttpError } from "@/lib/api/respond";
 import { requireSession } from "@/lib/authz";
 import { accountUpdateSchema } from "@/lib/validation/schemas";
 import { getUserById, updateUser } from "@/lib/db/collections";
+import { resolveAvatarUrl } from "@/lib/avatars/presets";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +17,9 @@ export const GET = withErrorHandling(async () => {
       role: user.role ?? "student",
       plan: user.plan ?? "free",
       phone: user.phone ?? "",
-      avatarUrl: user.avatarUrl ?? "",
+      // Never empty: an account without its own picture shows its default.
+      avatarUrl: resolveAvatarUrl(user.avatarUrl, session.id),
+      avatarIsDefault: !user.avatarUrl,
       createdAt: user.createdAt,
     },
   });

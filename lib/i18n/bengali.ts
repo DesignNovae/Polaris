@@ -1259,6 +1259,9 @@ function dynamicBengali(text: string): string {
 }
 
 export function translateUiText(value: string): string {
+  // A full stop rendered on its own, after a highlighted heading word, ends
+  // a Bangla sentence: use the danda.
+  if (value.trim() === ".") return value.replace(".", "।");
   if (!value || !/[A-Za-z0-9]/.test(value)) return value;
 
   const leading = value.match(/^\s*/)?.[0] ?? "";

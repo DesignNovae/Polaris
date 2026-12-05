@@ -7,6 +7,9 @@
  *   → center-crop square → 256px canvas downscale (webp, jpeg fallback)
  *   → preview before saving → staged progress → POST /api/account/avatar
  *
+ * Below the upload, the Polaris collection: twelve drawn avatars to pick from
+ * instead of a photo. Every account starts on one of them.
+ *
  * On save/remove it dispatches `polaris:avatarUpdated` so the header,
  * dropdown, and any other avatar surface update instantly without a reload.
  */
@@ -14,6 +17,7 @@
 import { useCallback, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/cn";
+import { AVATAR_PRESETS, presetFromUrl, presetUrl, type AvatarPresetId } from "@/lib/avatars/presets";
 
 const MAX_INPUT_BYTES = 5 * 1024 * 1024;
 const ACCEPTED = ["image/jpeg", "image/png", "image/webp"];
@@ -113,14 +117,39 @@ export function AvatarUploader({
   async function remove() {
     setPhase({ kind: "working", label: "Removing…", pct: 60 });
     try {
-      await fetch("/api/account/avatar", { method: "DELETE" });
-      onSaved("");
-      broadcastAvatar("");
+      const r = await fetch("/api/account/avatar", { method: "DELETE" });
+      const d = await r.json().catch(() => ({}));
+      // The account falls back to its default avatar, never to a blank.
+      const url = typeof d?.avatarUrl === "string" ? d.avatarUrl : "";
+      onSaved(url);
+      broadcastAvatar(url);
       setPhase({ kind: "idle" });
     } catch {
       setPhase({ kind: "error", message: "Couldn't remove the photo." });
     }
   }
+
+  async function choosePreset(id: AvatarPresetId) {
+    if (presetFromUrl(current) === id) return;
+    const url = presetUrl(id);
+    setPhase({ kind: "working", label: "Saving…", pct: 70 });
+    try {
+      const r = await fetch("/api/account/avatar", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ preset: id }),
+      });
+      if (!r.ok) throw new Error("save failed");
+      onSaved(url);
+      broadcastAvatar(url);
+      setPhase({ kind: "idle" });
+    } catch {
+      setPhase({ kind: "error", message: "Couldn't change your avatar." });
+    }
+  }
+
+  const currentPreset = presetFromUrl(current);
+  const hasPhoto = !!current && !currentPreset;
 
   const previewUrl = phase.kind === "preview" ? phase.dataUrl : current;
 
@@ -216,14 +245,49 @@ export function AvatarUploader({
             <button onClick={() => setPhase({ kind: "idle" })} className="underline text-ink-dim hover:text-ink">dismiss</button>
           </motion.div>
         )}
-        {phase.kind === "idle" && current && (
+        {phase.kind === "idle" && hasPhoto && (
           <motion.div key="idle-remove" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="mt-3">
             <button onClick={() => void remove()} className="text-[11.5px] text-rose-600 dark:text-rose-300 hover:underline">
-              Remove current photo
+              Remove photo and use a Polaris avatar
             </button>
           </motion.div>
         )}
       </AnimatePresence>
+
+      {/* The collection */}
+      <div className="mt-5">
+        <div className="text-[12px] font-medium text-ink">Or pick a Polaris avatar</div>
+        <div role="radiogroup" aria-label="Polaris avatars" className="mt-2.5 grid grid-cols-6 gap-2.5 sm:grid-cols-12 sm:gap-2">
+          {AVATAR_PRESETS.map((preset) => {
+            const selected = currentPreset === preset.id;
+            return (
+              <button
+                key={preset.id}
+                type="button"
+                role="radio"
+                aria-checked={selected}
+                aria-label={preset.label}
+                title={preset.label}
+                disabled={phase.kind === "working"}
+                onClick={() => void choosePreset(preset.id)}
+                className={cn(
+                  "group relative aspect-square w-full max-w-[52px] rounded-full transition-transform duration-200 ease-out",
+                  "hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-polaris-400 focus-visible:ring-offset-2 focus-visible:ring-offset-paper-card",
+                  selected ? "ring-2 ring-polaris-500 ring-offset-2 ring-offset-paper-card dark:ring-polaris-300" : "ring-1 ring-ink/10 dark:ring-white/10",
+                )}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={presetUrl(preset.id)} alt="" className="h-full w-full rounded-full object-cover" />
+                {selected && (
+                  <span aria-hidden className="absolute -bottom-0.5 -right-0.5 grid h-4 w-4 place-items-center rounded-full bg-polaris-600 text-white ring-2 ring-paper-card">
+                    <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </div>
     </div>
   );
 }

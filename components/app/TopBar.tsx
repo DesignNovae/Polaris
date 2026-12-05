@@ -25,6 +25,9 @@ import { useRoadmapStrategist } from "@/lib/roadmap/store";
 import { getMissingFields } from "@/lib/profile";
 import { cn } from "@/lib/cn";
 import { useLang } from "@/lib/i18n/LangProvider";
+import { useRegisterLanguageControl } from "@/lib/i18n/language-control";
+import { DEMO_AVATAR_URL } from "@/lib/avatars/presets";
+import { StableText } from "@/components/ui/StableText";
 import { WorkspaceSearch } from "@/components/app/WorkspaceSearch";
 import { GlassButton } from "@/components/ui/GlassButton";
 import { NoticeBell } from "@/components/notices/NoticeBell";
@@ -69,6 +72,7 @@ export function TopBar({ basePath = "", demoUser, demoProgress }: TopBarProps = 
   const { theme, toggle: toggleTheme } = useTheme();
   const { events } = useRoadmapStrategist();
   const { lang, setLang } = useLang();
+  useRegisterLanguageControl();
 
   const name = demoUser?.name ?? session?.user?.name ?? "";
   const email = demoUser?.email ?? session?.user?.email ?? "";
@@ -78,13 +82,19 @@ export function TopBar({ basePath = "", demoUser, demoProgress }: TopBarProps = 
   const planTone = plan === "free" ? "ink" : "polaris";
 
   // Avatar - real photo when set; kept in sync app-wide via the upload event.
-  const [avatarUrl, setAvatarUrl] = useState<string>("");
+  const [avatarUrl, setAvatarUrl] = useState<string>(demoUser ? DEMO_AVATAR_URL : "");
   useEffect(() => {
     let alive = true;
     if (!demoUser) {
       fetch("/api/account", { cache: "no-store" })
         .then((r) => (r.ok ? r.json() : null))
-        .then((d) => { if (alive && d?.account?.avatarUrl) setAvatarUrl(d.account.avatarUrl); })
+        .then((d) => {
+          if (!alive || !d?.account?.avatarUrl) return;
+          setAvatarUrl(d.account.avatarUrl);
+          // The sidebar shows the same picture; uploaded photos are too large
+          // to send with every page, so it hears about them from here.
+          window.dispatchEvent(new CustomEvent("polaris:avatarUpdated", { detail: { url: d.account.avatarUrl } }));
+        })
         .catch(() => {});
     }
     function onAvatar(e: Event) {
@@ -182,7 +192,8 @@ export function TopBar({ basePath = "", demoUser, demoProgress }: TopBarProps = 
       <span aria-hidden className="absolute bottom-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-polaris-400/40 to-transparent" />
 
       <div className="workspace-topbar-row h-full px-4 sm:px-6 flex items-center gap-3 sm:gap-4">
-        <div className="workspace-title min-w-0 shrink-0">
+        {/* Fixed width: the search box stays put across pages and languages. */}
+        <div className="workspace-title min-w-0 shrink-0 sm:w-[150px]">
           <div className="hidden sm:block text-[10px] uppercase tracking-[0.22em] text-paper/55">{t.eyebrow}</div>
           <div className="font-serif text-[15px] font-bold text-paper leading-none sm:mt-0.5 truncate max-w-[120px] sm:max-w-none">{t.title}</div>
         </div>
@@ -194,10 +205,10 @@ export function TopBar({ basePath = "", demoUser, demoProgress }: TopBarProps = 
           <div className="workspace-progress"><ProgressPill basePath={basePath} demoSummary={demoProgress} /></div>
           <div className="workspace-separator hidden sm:block h-6 w-px bg-white/[0.10] mx-0.5" />
                     <Link href={basePath || "/roadmap"} className="workspace-secondary hidden md:inline-flex h-8 px-3 rounded-lg text-[13px] font-medium items-center gap-1.5 bg-white/[0.06] ring-1 ring-inset ring-white/[0.10] text-paper hover:bg-white/[0.10] hover:-translate-y-px transition-all">
-            New task
+            <StableText text="New task" />
           </Link>
                     <Link href={basePath || "/roadmap"} className="workspace-secondary hidden lg:inline-flex h-8 px-3 rounded-lg text-[13px] font-medium items-center gap-1.5 text-paper/75 hover:bg-white/[0.06] hover:text-paper transition-colors">
-            Replan
+            <StableText text="Replan" />
           </Link>
           <div className="workspace-separator hidden md:block h-6 w-px bg-white/[0.10] mx-1" />
 
@@ -207,7 +218,7 @@ export function TopBar({ basePath = "", demoUser, demoProgress }: TopBarProps = 
             onClick={() => setLang(lang === "bn" ? "en" : "bn")}
             aria-label={lang === "bn" ? "Switch to English" : "Switch to Bengali"}
             title={lang === "bn" ? "Switch to English" : "Switch to Bengali"}
-            className="h-9 min-w-9 rounded-lg px-2 inline-flex items-center justify-center bg-white/[0.06] ring-1 ring-inset ring-white/[0.10] text-paper text-[11px] font-semibold hover:bg-white/[0.10] transition-all"
+            className="h-9 w-[52px] shrink-0 rounded-lg inline-flex items-center justify-center bg-white/[0.06] ring-1 ring-inset ring-white/[0.10] text-paper text-[11px] font-semibold hover:bg-white/[0.10] transition-all"
           >
             {lang === "bn" ? "EN" : "বাংলা"}
           </button>
@@ -245,7 +256,7 @@ export function TopBar({ basePath = "", demoUser, demoProgress }: TopBarProps = 
           >
             <span className="inline-flex items-center gap-2">
               <SparkGlyph />
-              <span className="workspace-agent-label">Strategist</span>
+              <StableText className="workspace-agent-label" text="Strategist" />
               {insightCount > 0 ? (
                 <span className="inline-flex items-center gap-1 rounded-full bg-aurora-400/20 text-aurora-200 px-1.5 py-0.5 text-[10px] font-bold tabular-nums">
                   <span className="h-1.5 w-1.5 rounded-full bg-aurora-400 animate-pulse" />
@@ -272,9 +283,11 @@ export function TopBar({ basePath = "", demoUser, demoProgress }: TopBarProps = 
               title="Account"
             >
               <HeaderAvatar url={avatarUrl} initials={initials} size={26} tone={planTone} />
-              <span className="workspace-account-name hidden md:inline text-[12.5px] font-medium text-paper truncate max-w-[120px]">
-                {name || "Account"}
-              </span>
+              <StableText
+                className="workspace-account-name hidden md:inline-grid text-[12.5px] font-medium text-paper max-w-[132px]"
+                text={name || "Account"}
+                truncate
+              />
               <ChevGlyph open={profileOpen} />
             </button>
 

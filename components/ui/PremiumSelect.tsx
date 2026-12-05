@@ -8,7 +8,7 @@
  *   Panel   : floating glass (blur + ring + pop shadow), fade/scale/slide
  *             entrance, hover highlight, animated check + glow on the
  *             selected row, icons / descriptions / counts / badges
- *   Search  : built-in when `searchable` (or >8 options), instant filter,
+ *   Search  : built-in when `searchable` (or >10 options), instant filter,
  *             polished empty state
  *   A11y    : full keyboard nav (arrows / Home / End / Enter / Escape),
  *             listbox + option roles, aria-activedescendant, outside-click
@@ -75,7 +75,7 @@ export function PremiumSelect({
 
   const selected = options.find((o) => o.value === value) ?? null;
   const isActive = variant === "pill" && value !== quietValue;
-  const showSearch = searchable ?? options.length > 8;
+  const showSearch = searchable ?? options.length > 10;
   const optionId = (v: string) => `${listboxId}-o${Math.max(0, options.findIndex((o) => o.value === v))}`;
 
   const openPanel = useCallback(() => {
@@ -256,7 +256,7 @@ export function PremiumSelect({
               align === "right" ? "right-0" : "left-0",
             )}
           >
-            <div className="rounded-2xl bg-paper-card/95 backdrop-blur-xl shadow-pop ring-1 ring-inset ring-polaris-500/15 dark:ring-white/[0.14] overflow-hidden">
+            <div className="rounded-2xl bg-paper-card shadow-pop ring-1 ring-inset ring-polaris-500/15 dark:ring-white/[0.14] overflow-hidden">
               {showSearch && (
                 <div className="p-2 border-b border-polaris-500/10 dark:border-white/[0.08]">
                   <label className="flex items-center gap-2 h-8 px-2.5 rounded-lg bg-paper-soft dark:bg-white/[0.05] ring-1 ring-inset ring-polaris-500/10 dark:ring-white/[0.08] focus-within:ring-polaris-400/60">

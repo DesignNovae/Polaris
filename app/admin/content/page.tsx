@@ -141,8 +141,8 @@ export default function AdminContentPage() {
               className={cn(
                 "rounded-full px-4 py-1.5 text-sm border transition-colors duration-150",
                 type === t.v
-                  ? "bg-polaris-100 border-polaris-400 text-ink"
-                  : "bg-white border-polaris-200 text-ink-dim hover:border-polaris-300",
+                  ? "bg-polaris-100 dark:bg-polaris-400/20 border-polaris-400 text-ink"
+                  : "bg-paper-card border-polaris-200 dark:border-white/[0.12] text-ink-dim hover:border-polaris-300",
               )}
             >
               {t.label}
@@ -166,13 +166,13 @@ export default function AdminContentPage() {
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             spellCheck={false}
-            className="w-full h-72 rounded-xl border border-polaris-200 bg-white px-3 py-2 font-mono text-xs text-ink focus:border-polaris-400 focus:outline-none"
+            className="w-full h-72 rounded-xl border border-polaris-200 dark:border-white/[0.12] bg-paper-card px-3 py-2 font-mono text-xs text-ink focus:border-polaris-400 focus:outline-none"
           />
           {err && <p className="mt-2 text-sm text-nova-500">{err}</p>}
           <div className="mt-3 flex gap-2 justify-end">
             <button
               onClick={() => { setEditingId(null); setAdding(false); setErr(""); }}
-              className="rounded-full border border-polaris-300 bg-white px-4 py-2 text-sm text-ink hover:bg-polaris-50 transition-colors"
+              className="rounded-full border border-polaris-300 dark:border-white/[0.12] bg-paper-card px-4 py-2 text-sm text-ink hover:bg-polaris-500/10 transition-colors"
             >
               Cancel
             </button>
@@ -202,7 +202,7 @@ export default function AdminContentPage() {
               <div className="flex gap-2 flex-none">
                 <button
                   onClick={() => startEdit(item)}
-                  className="text-xs rounded-full border border-polaris-300 px-3 py-1 text-ink-dim hover:bg-polaris-50 transition-colors"
+                  className="text-xs rounded-full border border-polaris-300 dark:border-white/[0.12] px-3 py-1 text-ink-dim hover:bg-polaris-500/10 transition-colors"
                 >
                   Edit
                 </button>
@@ -223,7 +223,7 @@ export default function AdminContentPage() {
         <button
           onClick={reindex}
           disabled={reindexing}
-          className="text-xs rounded-full border border-polaris-300 px-3 py-1 text-ink-dim hover:bg-polaris-50 transition-colors disabled:opacity-50"
+          className="text-xs rounded-full border border-polaris-300 dark:border-white/[0.12] px-3 py-1 text-ink-dim hover:bg-polaris-500/10 transition-colors disabled:opacity-50"
         >
           {reindexing ? "Re-embedding…" : "Re-embed for AI retrieval"}
         </button>

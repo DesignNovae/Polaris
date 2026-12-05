@@ -84,8 +84,11 @@ const config: Config = {
         },
       },
       fontFamily: {
-        sans: ["var(--font-inter)", "ui-sans-serif", "system-ui", "sans-serif"],
-        serif: ["var(--font-libre)", "Georgia", "Cambria", "serif"],
+        // Bangla faces follow the Latin ones in every mode: Latin words keep
+        // their font, and Bengali letters always render in the same face, so
+        // switching language never changes a word's size.
+        sans: ["var(--font-inter)", "var(--font-bangla)", "ui-sans-serif", "system-ui", "Nirmala UI", "sans-serif"],
+        serif: ["var(--font-libre)", "var(--font-bangla-serif)", "var(--font-bangla)", "Georgia", "Cambria", "Nirmala UI", "serif"],
         mono: ["var(--font-geist-mono)", "ui-monospace", "monospace"],
       },
       backgroundImage: {

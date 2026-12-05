@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { generateGemmaText, answeredModel, hasGemmaKey } from "@/lib/llm/gemma";
 import { searchDocs } from "@/lib/rag/search";
+import { demoModeInstruction, parseChatMode, speedTuning } from "@/lib/strategist/tuning";
 import { demoStudentBrief } from "@/lib/demo/strategist-context";
 import { demoDeadlines } from "@/lib/demo/polaris";
 import { rateLimit, limitDenied, rateLimitHeaders, clientKey } from "@/lib/ratelimit";
@@ -23,6 +24,8 @@ type DemoStrategistBody = {
   profile?: unknown;
   roadmapSummary?: unknown;
   knowledgeNotes?: unknown;
+  mode?: unknown;
+  routeMode?: unknown;
 };
 
 /** A greeting or thanks, with nothing to research. */
@@ -122,6 +125,10 @@ export const POST = withErrorHandling(async (req) => {
   const section = typeof body.section === "string" ? body.section.slice(0, 40) : "roadmap";
   const roadmapSummary = typeof body.roadmapSummary === "string" ? body.roadmapSummary.slice(0, 900) : "";
   const knowledgeNotes = typeof body.knowledgeNotes === "string" ? body.knowledgeNotes.slice(0, 5000) : "";
+  // The tune menu: Mode changes how the answer is written, Speed how much the
+  // model thinks and how long the answer may be.
+  const mode = parseChatMode(body.mode);
+  const speed = speedTuning(typeof body.routeMode === "string" ? body.routeMode : undefined);
   // The last few turns, so "what about the second one?" has something to
   // refer to. Bounded: 6 turns of at most 700 characters each.
   const history = Array.isArray(body.history)
@@ -152,13 +159,17 @@ export const POST = withErrorHandling(async (req) => {
     // A provider outage or a stalled stream falls through to the grounded
     // fallback reply below; it must never surface as a 500 in the chat.
     text = await generateGemmaText({
-      system: `You are Polaris, the academic strategist for the specific student described in STUDENT PROFILE. ${generationLanguageInstruction(language)} Answer the question in your first sentence, then explain. If the message is only a greeting, thanks or small talk, reply warmly in at most two sentences and offer two or three specific things you can help with; do not give a plan. Never mention internal labels such as the workspace, section or page name. Tailor every recommendation to this student's numbers, grade, budget, deadlines and roadmap, and cite those numbers when they matter. Never ask for information the profile already gives; if something is genuinely missing, state a reasonable assumption and continue. The student is applying for an undergraduate place, so recommend only undergraduate-level programs and scholarships (not master's awards such as Chevening or Commonwealth) unless asked. Ground factual claims in the supplied evidence and say when something must be checked on an official page. Keep it under 230 words. Use clean Markdown with 2-4 short paragraphs or bullets. Use tables only when they make a comparison clearer. Use a formula only when the student asks about mathematics itself, never to restate scores or percentages; then write valid LaTeX inside \\(...\\) or \\[...\\] and explain it in plain language. Be specific, budget-aware, and measurable. Never promise admission.`,
+      system: `You are Polaris, the academic strategist for the specific student described in STUDENT PROFILE. ${generationLanguageInstruction(language)} Answer the question in your first sentence, then explain. If the message is only a greeting, thanks or small talk, reply warmly in at most two sentences and offer two or three specific things you can help with; do not give a plan. Never mention internal labels such as the workspace, section or page name. Tailor every recommendation to this student's numbers, grade, budget, deadlines and roadmap, and cite those numbers when they matter. Never ask for information the profile already gives; if something is genuinely missing, state a reasonable assumption and continue. The student is applying for an undergraduate place, so recommend only undergraduate-level programs and scholarships (not master's awards such as Chevening or Commonwealth) unless asked. Ground factual claims in the supplied evidence and say when something must be checked on an official page. Keep it under ${speed.words} words. Use clean Markdown with 2-4 short paragraphs or bullets. Use tables only when they make a comparison clearer. Use a formula only when the student asks about mathematics itself, never to restate scores or percentages; then write valid LaTeX inside \\(...\\) or \\[...\\] and explain it in plain language. Be specific, budget-aware, and measurable. Never promise admission.
+
+${demoModeInstruction(mode)}
+${speed.instruction}`,
       contents: `STUDENT PROFILE\n${demoStudentBrief()}\n\nCURRENT WORKSPACE: ${section}\nRECENT ACTIVITY: ${roadmapSummary || "None"}\nLEARNER KNOWLEDGE NOTES:\n${knowledgeNotes || "None saved"}\n\nCONVERSATION SO FAR\n${history || "This is the first message."}\n\nEVIDENCE\n${evidence}\n\nSTUDENT QUESTION\n${message}`,
-      temperature: 0.35,
-      maxOutputTokens: 600, // ~230 words; a smaller cap returns sooner
-      thinkingLevel: "minimal",
+      temperature: mode === "coding" ? 0.25 : 0.35,
+      maxOutputTokens: speed.demoMaxOutputTokens,
+      thinkingLevel: speed.thinking,
+      patienceMs: speed.patienceMs,
       apiKey: overrideKey,
-      abortSignal: AbortSignal.timeout(30_000),
+      abortSignal: AbortSignal.timeout(speed.timeoutMs),
     }).catch((error: unknown) => {
       console.warn("[public-demo] Strategist model unavailable; using fallback:", error instanceof Error ? error.message.slice(0, 200) : String(error));
       return null;
@@ -174,7 +185,9 @@ export const POST = withErrorHandling(async (req) => {
     trace: {
       source: text ? "gemma4" : "deterministic-fallback",
       model: text ? answeredModel() : "none",
-      thinking: text ? "minimal" : "not-applicable",
+      thinking: text ? speed.thinking : "not-applicable",
+      mode,
+      maxOutputTokens: speed.demoMaxOutputTokens,
     },
   });
   for (const [key, value] of Object.entries(rateLimitHeaders(limit))) response.headers.set(key, value);

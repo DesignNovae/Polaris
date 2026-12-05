@@ -23,6 +23,7 @@ import {
   type StrategistMode,
 } from "./profiles";
 import { chooseModel, pickFallback, type RouteResult } from "@/lib/llm/router";
+import { speedTuning } from "./tuning";
 import type { RouteMode } from "@/lib/llm/providers/types";
 import { recordUsage } from "@/lib/db/collections";
 import type { StrategistChunk } from "./schemas";
@@ -203,9 +204,14 @@ export async function* deepResearch(
     relevantMemory,
     input.language,
   );
-  const fullSystem = baseSystem + modeInstructions(input.mode);
+  // Speed: Fast skips the web search and answers short; Deep thinks longer.
+  const speed = speedTuning(input.routeMode);
+  const fullSystem = `${baseSystem}${modeInstructions(input.mode)}
 
-  const wantsSearch = modeWantsWebSearch(input.mode);
+${speed.instruction} Stay under about ${speed.words} words.`;
+
+  // Research always searches; other modes skip it on Fast to answer sooner.
+  const wantsSearch = modeWantsWebSearch(input.mode) && (speed.webSearch || input.mode === "research");
   const providerHasSearch = !!route.chosen.model.capabilities?.search;
 
   // 4. If the chosen model can't search and we want web context, do a
@@ -286,10 +292,8 @@ export async function* deepResearch(
         system: fullSystem,
         messages: [{ role: "user", content: userPrompt }],
         temperature: input.mode === "coding" ? 0.3 : 0.55,
-        maxOutputTokens: 1800,
-        thinkingLevel:
-          input.routeMode === "reasoning" || input.routeMode === "advanced"
-            ? "high" : "minimal",
+        maxOutputTokens: speed.maxOutputTokens,
+        thinkingLevel: speed.thinking,
         webSearch: wantsSearch && providerHasSearch,
         abortSignal: input.abortSignal,
       })) {

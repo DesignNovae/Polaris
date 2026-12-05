@@ -140,7 +140,7 @@ export function BillingClient({
           <div className="ml-auto flex items-center gap-2 flex-wrap">
             {isPaid && (canceled ? (
               <button onClick={() => void subscriptionAction("resume")} disabled={subBusy}
-                className="h-9 px-4 rounded-full bg-white text-ink text-[12.5px] font-semibold hover:bg-white/90 transition-colors disabled:opacity-50">
+                className="h-9 px-4 rounded-full bg-white text-[#2a1d15] text-[12.5px] font-semibold hover:bg-white/90 transition-colors disabled:opacity-50">
                 {subBusy ? "…" : "Resume subscription"}
               </button>
             ) : (

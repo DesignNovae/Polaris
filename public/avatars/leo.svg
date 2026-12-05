@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="Student avatar">
+<rect width="256" height="256" fill="#dbe3f1"/>
+<circle cx="128" cy="128" r="128" fill="#bfcde6" opacity="0.55"/>
+<circle cx="70" cy="58" r="70" fill="#ffffff" opacity="0.07"/>
+<path d="M46 256 C46 204 86 180 128 180 C170 180 210 204 210 256 Z" fill="#4f6fa8"/>
+<path d="M108 182 L128 204 L148 182 Z" fill="#415b8a"/>
+<rect x="113" y="150" width="30" height="38" rx="12" fill="#d4baa5"/>
+<circle cx="84" cy="118" r="9" fill="#d4baa5"/><circle cx="172" cy="118" r="9" fill="#d4baa5"/>
+<ellipse cx="128" cy="116" rx="44" ry="49" fill="#f6d8c0"/>
+<path d="M82 114 C76 66 104 50 130 52 C160 54 180 74 174 112 C166 86 150 76 120 82 C108 84 96 94 82 114 Z" fill="#8a4a2a"/><path d="M120 82 C126 70 140 64 156 66" stroke="#ba6439" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.5"/>
+<path d="M104 104 q8 -5 16 0 M136 104 q8 -5 16 0" stroke="#7c4326" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+<ellipse cx="112" cy="118" rx="4.6" ry="5.6" fill="#2a1d15"/><ellipse cx="144" cy="118" rx="4.6" ry="5.6" fill="#2a1d15"/>
+<circle cx="113.6" cy="116" r="1.5" fill="#fff"/><circle cx="145.6" cy="116" r="1.5" fill="#fff"/>
+<path d="M128 122 q-4 8 1 10" stroke="#b9a290" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+<circle cx="100" cy="132" r="7" fill="#e8806a" opacity="0.22"/><circle cx="156" cy="132" r="7" fill="#e8806a" opacity="0.22"/>
+<g fill="#ac9786" opacity="0.6"><circle cx="99" cy="128" r="1.3"/><circle cx="104" cy="131" r="1.3"/><circle cx="152" cy="128" r="1.3"/><circle cx="157" cy="131" r="1.3"/></g>
+<path d="M115 139 Q128 152 141 139 Z" fill="#2a1d15"/><path d="M119 142 Q128 147 137 142" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round" opacity="0.85"/>
+</svg>

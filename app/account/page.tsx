@@ -157,7 +157,7 @@ function AccountInner() {
       </section>
 
       {/* Simple footer */}
-      <footer className="border-t border-polaris-200/60 py-8 px-4 text-center text-xs text-ink-muted">
+      <footer className="border-t border-polaris-200/60 dark:border-white/[0.12] py-8 px-4 text-center text-xs text-ink-muted">
         <p>© {new Date().getFullYear()} Polaris by Team Arcane. All rights reserved.</p>
       </footer>
 
@@ -173,8 +173,10 @@ function AccountInner() {
 /* ─── Simple settings nav ─── */
 function SettingsNav() {
   return (
-    <header className="sticky top-0 z-40 w-full">
-      <div className="pt-4 px-4 sm:px-6">
+    // A solid, frosted bar: the form scrolls underneath it instead of showing
+    // through the logo and the back link.
+    <header className="sticky top-0 z-40 w-full border-b border-polaris-500/10 bg-bg/80 backdrop-blur-xl backdrop-saturate-150 dark:border-white/[0.06]">
+      <div className="px-4 py-3 sm:px-6">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-4">
           <Link href="/roadmap" className="flex items-center gap-2 shrink-0">
             <CompassLogo />
@@ -184,9 +186,10 @@ function SettingsNav() {
           </Link>
           <Link
             href="/roadmap"
-            className="text-[13px] font-medium text-ink-dim hover:text-ink transition-colors px-3.5 py-2 rounded-full"
+            className="group inline-flex items-center gap-1.5 rounded-full bg-paper-card px-3.5 py-2 text-[13px] font-medium text-ink-dim ring-1 ring-inset ring-polaris-500/15 transition-colors hover:text-ink hover:ring-polaris-400/40 dark:ring-white/[0.1]"
           >
-            ← Back to roadmap
+            <svg aria-hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="transition-transform duration-200 group-hover:-translate-x-0.5"><path d="M15 18l-6-6 6-6" /></svg>
+            Back to roadmap
           </Link>
         </div>
       </div>
@@ -1021,7 +1024,7 @@ function PlanCard({ account }: { account: Account }) {
         </div>
         <Link
           href="/billing"
-          className="rounded-full border border-polaris-300 bg-white px-4 py-2 text-[13px] font-medium text-ink hover:bg-polaris-50 transition-colors"
+          className="rounded-full border border-polaris-300 dark:border-white/[0.12] bg-paper-card px-4 py-2 text-[13px] font-medium text-ink hover:bg-polaris-500/10 transition-colors"
         >
           Manage billing
         </Link>
@@ -1129,8 +1132,8 @@ function FamilyMonitoringCard({ account }: { account: Account }) {
                 className={cn(
                   "rounded-xl border px-3 py-2 text-sm capitalize transition-colors duration-150",
                   role === option
-                    ? "bg-polaris-100 border-polaris-400 text-ink"
-                    : "bg-paper border-polaris-200/50 text-ink-dim hover:border-polaris-300/60",
+                    ? "bg-polaris-100 dark:bg-polaris-400/20 border-polaris-400 text-ink"
+                    : "bg-paper border-polaris-200/50 dark:border-white/[0.12] text-ink-dim hover:border-polaris-300/60",
                 )}
               >
                 {option}
@@ -1149,13 +1152,13 @@ function FamilyMonitoringCard({ account }: { account: Account }) {
 
       <div className="mt-6 space-y-3">
         {invites.length === 0 ? (
-          <div className="rounded-2xl border border-polaris-200/70 bg-paper-card p-4 text-sm text-ink-dim">
+          <div className="rounded-2xl border border-polaris-200/70 dark:border-white/[0.12] bg-paper-card p-4 text-sm text-ink-dim">
             No invites yet. Create one to share a secure monitoring link.
           </div>
         ) : (
           <div className="space-y-3">
             {invites.map((invite) => (
-              <div key={invite.token} className="rounded-2xl border border-polaris-200/70 bg-paper-card p-4">
+              <div key={invite.token} className="rounded-2xl border border-polaris-200/70 dark:border-white/[0.12] bg-paper-card p-4">
                 <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
                   <div>
                     <div className="text-sm font-semibold text-ink">{invite.email}</div>
@@ -1164,13 +1167,13 @@ function FamilyMonitoringCard({ account }: { account: Account }) {
                     </div>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded-full bg-polaris-100 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-ink">
+                    <span className="rounded-full bg-polaris-100 dark:bg-polaris-400/20 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-ink">
                       {invite.acceptedAt ? "Accepted" : "Pending"}
                     </span>
                     <button
                       type="button"
                       onClick={() => copyLink(invite.token)}
-                      className="rounded-full border border-polaris-300 px-3 py-1 text-[12px] text-ink transition-colors hover:bg-polaris-50"
+                      className="rounded-full border border-polaris-300 dark:border-white/[0.12] px-3 py-1 text-[12px] text-ink transition-colors hover:bg-polaris-500/10"
                     >
                       {copiedToken === invite.token ? "Copied" : "Copy link"}
                     </button>

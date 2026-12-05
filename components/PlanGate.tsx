@@ -74,7 +74,7 @@ export function UpgradeCard({
         className,
       )}
     >
-      <div className="mx-auto mb-3 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-polaris-100">
+      <div className="mx-auto mb-3 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-polaris-100 dark:bg-polaris-400/20">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-polaris-500">
           <rect x="3" y="11" width="18" height="11" rx="2" />
           <path d="M7 11V7a5 5 0 0 1 10 0v4" />
@@ -94,7 +94,7 @@ export function UpgradeCard({
         className={cn(
           "mt-4 rounded-full px-6 py-2.5 text-sm font-semibold transition-colors duration-150",
           loading
-            ? "bg-polaris-200 text-ink-dim cursor-wait"
+            ? "bg-polaris-200 dark:bg-white/[0.08] text-ink-dim cursor-wait"
             : "bg-polaris-500 text-white hover:bg-polaris-600 active:bg-polaris-700",
         )}
       >

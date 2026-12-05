@@ -27,7 +27,7 @@ export function AdminTabs() {
               "rounded-full px-4 py-1.5 text-sm transition-colors duration-150",
               active
                 ? "bg-polaris-500 text-white"
-                : "text-ink-dim hover:bg-polaris-50 hover:text-ink border border-polaris-200 bg-white",
+                : "text-ink-dim hover:bg-polaris-500/10 hover:text-ink border border-polaris-200 dark:border-white/[0.12] bg-paper-card",
             )}
           >
             {t.label}

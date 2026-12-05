@@ -15,6 +15,7 @@ import { resolveSessionOutcome } from "@/lib/authz";
 import { WorkspaceUnavailable } from "@/components/app/WorkspaceUnavailable";
 import { getProfile, getLatestRoadmap, getUserById } from "@/lib/db/collections";
 import { LeftNav } from "@/components/app/LeftNav";
+import { resolveAvatarUrl } from "@/lib/avatars/presets";
 import { TopBar } from "@/components/app/TopBar";
 import { AgentChat } from "@/components/app/AgentChat";
 import { StrategistLockedRail } from "@/components/app/StrategistLocked";
@@ -80,6 +81,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         plan={user.plan}
         studentName={user.name}
         studentInitials={initials}
+        // Uploaded photos are data URLs of up to ~400 KB: the sidebar picks
+        // those up from the header instead of every page carrying them.
+        avatarUrl={user.avatarUrl?.startsWith("data:") ? "" : resolveAvatarUrl(user.avatarUrl, userId)}
         studentGrade={profile?.grade ?? "getting started"}
         paths={paths}
         activePathId={paths[0].id}

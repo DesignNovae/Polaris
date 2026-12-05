@@ -231,7 +231,7 @@ export default function DashboardPage() {
           <div className="flex flex-wrap gap-2">
             <Link
               href="/roadmap"
-              className="rounded-full border border-polaris-300 bg-white px-5 py-2.5 text-sm text-ink hover:bg-polaris-50 hover:border-polaris-400 transition-colors duration-150"
+              className="rounded-full border border-polaris-300 dark:border-white/[0.12] bg-paper-card px-5 py-2.5 text-sm text-ink hover:bg-polaris-500/10 hover:border-polaris-400 transition-colors duration-150"
             >
               {t.dashboard.runIntake}
             </Link>
@@ -242,7 +242,7 @@ export default function DashboardPage() {
                 className={cn(
                   "rounded-full px-5 py-2.5 text-sm font-medium transition-colors duration-150",
                   regenerating
-                    ? "bg-polaris-200 text-ink-dim cursor-wait"
+                    ? "bg-polaris-200 dark:bg-white/[0.08] text-ink-dim cursor-wait"
                     : "bg-polaris-500 text-white hover:bg-polaris-600 active:bg-polaris-700",
                 )}
               >
@@ -251,13 +251,13 @@ export default function DashboardPage() {
             )}
             <Link
               href="/university"
-              className="rounded-full border border-aurora-400 bg-white px-5 py-2.5 text-sm text-aurora-500 hover:bg-aurora-400/10 hover:border-aurora-500 transition-colors duration-150"
+              className="rounded-full border border-aurora-400 bg-paper-card px-5 py-2.5 text-sm text-aurora-500 hover:bg-aurora-400/10 hover:border-aurora-500 transition-colors duration-150"
             >
               {t.dashboard.tryUni}
             </Link>
             <Link
               href="/case-studies"
-              className="rounded-full border border-polaris-300 bg-white px-5 py-2.5 text-sm text-ink hover:bg-polaris-50 hover:border-polaris-400 transition-colors duration-150"
+              className="rounded-full border border-polaris-300 dark:border-white/[0.12] bg-paper-card px-5 py-2.5 text-sm text-ink hover:bg-polaris-500/10 hover:border-polaris-400 transition-colors duration-150"
             >
               Case studies
             </Link>
@@ -286,7 +286,7 @@ export default function DashboardPage() {
                   {progress.done}/{progress.total} completed ({progress.pct}%)
                 </div>
               </div>
-              <div className="h-2 rounded-full bg-polaris-100 overflow-hidden">
+              <div className="h-2 rounded-full bg-polaris-100 dark:bg-polaris-400/20 overflow-hidden">
                 <div
                   className="h-full bg-aurora-500 rounded-full transition-all duration-500"
                   style={{ width: `${progress.pct}%` }}
@@ -302,7 +302,7 @@ export default function DashboardPage() {
                   {progress.inProgress} in progress
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <span className="h-2 w-2 rounded-full bg-polaris-200" />
+                  <span className="h-2 w-2 rounded-full bg-polaris-200 dark:bg-white/[0.08]" />
                   {progress.total - progress.done - progress.inProgress} pending
                 </span>
               </div>
@@ -485,7 +485,7 @@ function MilestoneCard({
     done: "Done",
   };
   const statusStyle: Record<MilestoneStatus, string> = {
-    pending: "border-polaris-300 text-ink-dim hover:bg-polaris-50",
+    pending: "border-polaris-300 dark:border-white/[0.12] text-ink-dim hover:bg-polaris-500/10",
     "in-progress": "border-polaris-400 bg-polaris-500 text-white hover:bg-polaris-600",
     done: "border-aurora-400 bg-aurora-500 text-white hover:bg-aurora-400",
   };

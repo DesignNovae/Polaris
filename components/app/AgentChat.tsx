@@ -500,6 +500,8 @@ export function AgentChat({ studentInitials, pathLabel, contextChips = [], demo 
             section: pathnameForSync.split("/")[2] || "roadmap",
             roadmapSummary: JSON.stringify(strategistContextPayload(roadmapStore.get())),
             knowledgeNotes: getBrowserKnowledgeNotes(),
+            mode,
+            routeMode,
           }),
           signal: ctrl.signal,
         });
@@ -665,7 +667,7 @@ export function AgentChat({ studentInitials, pathLabel, contextChips = [], demo 
       <button
         onClick={() => setMobileOpen(true)}
         aria-label="Open Strategist chat"
-        className="group xl:hidden fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] right-5 z-40 inline-flex h-12 items-center gap-2.5 rounded-full bg-[#2a1d15] pl-1.5 pr-1.5 text-[#f6efe6] ring-1 ring-inset ring-white/[0.08] shadow-[0_10px_28px_-10px_rgba(20,12,8,0.65),0_2px_6px_-2px_rgba(20,12,8,0.4)] transition-[transform,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-[0_16px_34px_-12px_rgba(20,12,8,0.7),0_3px_8px_-3px_rgba(20,12,8,0.45)] active:translate-y-0 active:scale-[0.97] sm:pr-4"
+        className="group xl:hidden fixed bottom-[calc(1.25rem+env(safe-area-inset-bottom))] right-5 z-40 inline-flex h-12 items-center gap-2.5 rounded-full bg-[#2a1d15] pl-1.5 pr-1.5 text-[#f6efe6] ring-1 ring-inset ring-white/[0.08] shadow-[0_10px_28px_-10px_rgba(20,12,8,0.65),0_2px_6px_-2px_rgba(20,12,8,0.4)] transition-[transform,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-[0_16px_34px_-12px_rgba(20,12,8,0.7),0_3px_8px_-3px_rgba(20,12,8,0.45)] active:translate-y-0 active:scale-[0.97] sm:pr-4"
       >
         <span className="relative inline-flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-[#c47d4e] to-[#8b5e3c] shadow-[inset_0_1px_0_rgba(255,255,255,0.25)]">
           <svg className="transition-transform duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:rotate-[28deg]" viewBox="0 0 32 32" width="22" height="22" fill="none" aria-hidden>

@@ -134,7 +134,7 @@ export default function MonitorClient() {
 
   return (
     <main className="min-h-screen bg-paper px-4 py-12 text-ink">
-      <div className="mx-auto max-w-5xl rounded-3xl border border-polaris-200/70 bg-white/95 p-8 shadow-pop backdrop-blur-xl">
+      <div className="mx-auto max-w-5xl rounded-3xl border border-polaris-200/70 dark:border-white/[0.12] bg-white/95 p-8 shadow-pop backdrop-blur-xl">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between mb-8">
           <div>
             <div className="flex items-center gap-3 mb-3">
@@ -147,7 +147,7 @@ export default function MonitorClient() {
           </div>
           <Link
             href="/roadmap"
-            className="rounded-full border border-polaris-300 bg-paper px-4 py-2 text-sm text-ink hover:bg-polaris-50 transition-colors"
+            className="rounded-full border border-polaris-300 dark:border-white/[0.12] bg-paper px-4 py-2 text-sm text-ink hover:bg-polaris-500/10 transition-colors"
           >
             Student roadmap
           </Link>
@@ -162,17 +162,17 @@ export default function MonitorClient() {
               {error || "Please sign in with the invited email or ask the student to resend the link."}
             </p>
             <div className="mt-4 flex flex-wrap gap-3">
-              <Link href="/signin" className="rounded-full border border-polaris-300 bg-paper px-4 py-2 text-sm text-ink hover:bg-polaris-50 transition-colors">
+              <Link href="/signin" className="rounded-full border border-polaris-300 dark:border-white/[0.12] bg-paper px-4 py-2 text-sm text-ink hover:bg-polaris-500/10 transition-colors">
                 Sign in
               </Link>
-              <Link href="/signup" className="rounded-full border border-polaris-300 bg-paper px-4 py-2 text-sm text-ink hover:bg-polaris-50 transition-colors">
+              <Link href="/signup" className="rounded-full border border-polaris-300 dark:border-white/[0.12] bg-paper px-4 py-2 text-sm text-ink hover:bg-polaris-500/10 transition-colors">
                 Sign up
               </Link>
             </div>
           </div>
         ) : token && invite ? (
           <div className="space-y-5">
-            <div className="rounded-2xl border border-polaris-200/70 bg-paper-card p-5">
+            <div className="rounded-2xl border border-polaris-200/70 dark:border-white/[0.12] bg-paper-card p-5">
               <div className="text-sm text-ink-muted">Student invite</div>
               <div className="mt-2 text-lg font-semibold text-ink">{invite.studentName}</div>
               <div className="mt-3 text-sm text-ink-muted">
@@ -199,7 +199,7 @@ export default function MonitorClient() {
                 <button
                   type="button"
                   onClick={signInWithCallback}
-                  className="rounded-full border border-polaris-300 bg-paper px-5 py-3 text-sm text-ink hover:bg-polaris-50 transition-colors"
+                  className="rounded-full border border-polaris-300 dark:border-white/[0.12] bg-paper px-5 py-3 text-sm text-ink hover:bg-polaris-500/10 transition-colors"
                 >
                   Sign in with invite email
                 </button>
@@ -208,14 +208,14 @@ export default function MonitorClient() {
             {message && <p className="rounded-2xl border border-aurora-200 bg-aurora-50 p-4 text-sm text-aurora-700">{message}</p>}
           </div>
         ) : connections.length === 0 ? (
-          <div className="rounded-2xl border border-polaris-200/70 bg-paper-card p-5 text-sm text-ink-dim">
+          <div className="rounded-2xl border border-polaris-200/70 dark:border-white/[0.12] bg-paper-card p-5 text-sm text-ink-dim">
             <p className="font-semibold text-ink">No students connected yet.</p>
             <p className="mt-2">Ask your student to send an invite link so you can monitor their roadmap and deadlines.</p>
           </div>
         ) : (
           <div className="grid gap-8">
             <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
-              <section className="rounded-2xl border border-polaris-200/70 bg-paper-card p-5">
+              <section className="rounded-2xl border border-polaris-200/70 dark:border-white/[0.12] bg-paper-card p-5">
                 <div className="text-sm text-ink-muted">Connected students</div>
                 <div className="mt-4 space-y-3">
                   {connections.map((connection) => (
@@ -224,8 +224,8 @@ export default function MonitorClient() {
                       onClick={() => setSelectedConnection(connection.studentId)}
                       className={`w-full text-left rounded-2xl px-4 py-3 transition-colors ${
                         selectedConnection === connection.studentId
-                          ? "bg-polaris-100 text-ink"
-                          : "bg-white/80 text-ink-dim hover:bg-polaris-50"
+                          ? "bg-polaris-100 dark:bg-polaris-400/20 text-ink"
+                          : "bg-paper-card/80 text-ink-dim hover:bg-polaris-500/10"
                       }`}
                     >
                       <div className="font-semibold">{connection.studentName}</div>
@@ -235,13 +235,13 @@ export default function MonitorClient() {
                 </div>
               </section>
 
-              <section className="rounded-3xl border border-polaris-200/70 bg-white p-6 shadow-sm">
+              <section className="rounded-3xl border border-polaris-200/70 dark:border-white/[0.12] bg-paper-card p-6 shadow-sm">
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <div className="text-sm text-ink-muted">Viewing</div>
                     <div className="text-xl font-semibold text-ink">{selectedStudentName}</div>
                   </div>
-                  <span className="rounded-full bg-polaris-100 px-3 py-1 text-[11px] uppercase tracking-[0.2em] text-ink">Read-only</span>
+                  <span className="rounded-full bg-polaris-100 dark:bg-polaris-400/20 px-3 py-1 text-[11px] uppercase tracking-[0.2em] text-ink">Read-only</span>
                 </div>
                 <div className="mt-6 space-y-6">
                   <ProgressBlock />
@@ -249,7 +249,7 @@ export default function MonitorClient() {
                     <Panel title="Upcoming deadlines">
                       <ul className="space-y-3">
                         {MOCK_DEADLINES.map((deadline) => (
-                          <li key={deadline.title} className="rounded-2xl border border-polaris-200 bg-paper p-4">
+                          <li key={deadline.title} className="rounded-2xl border border-polaris-200 dark:border-white/[0.12] bg-paper p-4">
                             <div className="font-semibold text-ink">{deadline.title}</div>
                             <div className="mt-1 text-[13px] text-ink-muted">Due {deadline.due}</div>
                           </li>
@@ -259,10 +259,10 @@ export default function MonitorClient() {
                     <Panel title="Milestone progress">
                       <ul className="space-y-3">
                         {MOCK_MILESTONES.map((milestone) => (
-                          <li key={milestone.title} className="rounded-2xl border border-polaris-200 bg-paper p-4">
+                          <li key={milestone.title} className="rounded-2xl border border-polaris-200 dark:border-white/[0.12] bg-paper p-4">
                             <div className="flex items-center justify-between gap-3">
                               <div className="font-semibold text-ink">{milestone.title}</div>
-                              <span className="rounded-full bg-polaris-100 px-2.5 py-1 text-[11px] uppercase tracking-[0.16em] text-ink">
+                              <span className="rounded-full bg-polaris-100 dark:bg-polaris-400/20 px-2.5 py-1 text-[11px] uppercase tracking-[0.16em] text-ink">
                                 {milestone.status}
                               </span>
                             </div>
@@ -284,7 +284,7 @@ export default function MonitorClient() {
 
 function SummaryRow({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-2xl bg-white/90 border border-polaris-200/80 p-4">
+    <div className="rounded-2xl bg-white/90 border border-polaris-200/80 dark:border-white/[0.12] p-4">
       <div className="text-[11px] uppercase tracking-[0.2em] text-ink-muted">{label}</div>
       <div className="mt-2 text-sm text-ink">{value}</div>
     </div>
@@ -297,7 +297,7 @@ function ProgressBlock() {
   const pct = Math.round((done / total) * 100);
 
   return (
-    <div className="rounded-2xl border border-polaris-200 bg-paper p-5">
+    <div className="rounded-2xl border border-polaris-200 dark:border-white/[0.12] bg-paper p-5">
       <div className="flex items-center justify-between gap-4">
         <div>
           <div className="text-sm text-ink-muted">Roadmap completion</div>
@@ -305,7 +305,7 @@ function ProgressBlock() {
         </div>
         <div className="rounded-full bg-aurora-50 px-3 py-1 text-sm font-semibold text-aurora-700">{done}/{total} milestones done</div>
       </div>
-      <div className="mt-4 h-3 rounded-full bg-polaris-100 overflow-hidden">
+      <div className="mt-4 h-3 rounded-full bg-polaris-100 dark:bg-polaris-400/20 overflow-hidden">
         <div className="h-full bg-aurora-500" style={{ width: `${pct}%` }} />
       </div>
     </div>
@@ -314,7 +314,7 @@ function ProgressBlock() {
 
 function Panel({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="rounded-2xl border border-polaris-200 bg-paper p-5">
+    <div className="rounded-2xl border border-polaris-200 dark:border-white/[0.12] bg-paper p-5">
       <div className="text-sm font-semibold text-ink mb-4">{title}</div>
       {children}
     </div>
