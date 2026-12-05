@@ -9,8 +9,8 @@
  * secondary control (mode, speed, model) lives behind one tune button inside
  * the composer, and sources collapse to a single quiet toggle.
  *
- * `tone` picks the surface: "page" follows the light/dark theme tokens, "rail"
- * sits on the side chat's always-dark brown glass.
+ * `tone` picks the density: "page" for the full Strategist, "rail" for the
+ * narrower side chat. Both follow the light/dark theme tokens.
  */
 
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
@@ -25,13 +25,13 @@ export type ChatModeOption<M extends string> = { id: M; label: string; desc?: st
 
 /** The Polaris compass, drawn small enough to mark an answer. */
 export function PolarisGlyph({ size = 22, tone = "page", className }: { size?: number; tone?: ChatTone; className?: string }) {
-  const stroke = tone === "rail" ? "#F4D7BC" : "currentColor";
+  const stroke = "currentColor";
   return (
     <span
       aria-hidden
       className={cn(
         "inline-flex shrink-0 items-center justify-center rounded-full",
-        tone === "rail" ? "bg-white/[0.07] ring-1 ring-inset ring-white/[0.12]" : "bg-polaris-500/10 text-polaris-700 ring-1 ring-inset ring-polaris-500/20 dark:text-polaris-200",
+        "bg-polaris-500/10 text-polaris-700 ring-1 ring-inset ring-polaris-500/20 dark:text-polaris-200",
         className,
       )}
       style={{ width: size, height: size }}
@@ -69,9 +69,8 @@ export function ChatTurn({
         <div
           className={cn(
             "max-w-[85%] whitespace-pre-wrap break-words rounded-[20px] px-4 py-2.5 leading-relaxed",
-            rail
-              ? "bg-white/[0.09] text-[13.5px] text-paper"
-              : "bg-polaris-500/[0.09] text-[15px] text-ink dark:bg-white/[0.07]",
+            "bg-polaris-500/[0.09] text-ink dark:bg-white/[0.07]",
+            rail ? "text-[13.5px]" : "text-[15px]",
           )}
         >
           {text}
@@ -98,7 +97,7 @@ export function ChatTurn({
           <MarkdownMessage
             text={text}
             sources={citations}
-            theme={rail ? "dark" : "light"}
+            theme={"light"}
             className={rail ? "text-[13.5px] leading-[1.7]" : "text-[15px] leading-[1.75]"}
           />
         )}
@@ -141,9 +140,8 @@ function CopyButton({ text, tone }: { text: string; tone: ChatTone }) {
 function actionCls(tone: ChatTone) {
   return cn(
     "inline-flex h-7 items-center gap-1.5 rounded-lg px-1.5 text-[12px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2",
-    tone === "rail"
-      ? "text-paper/55 hover:bg-white/[0.08] hover:text-paper focus-visible:ring-polaris-300/60"
-      : "text-ink-muted hover:bg-polaris-500/[0.08] hover:text-ink focus-visible:ring-polaris-400/50",
+    "text-ink-muted hover:bg-polaris-500/[0.08] hover:text-ink focus-visible:ring-polaris-400/50",
+    tone === "rail" && "text-[11.5px]",
   );
 }
 
@@ -166,20 +164,20 @@ export function SourcesToggle({ sources, tone }: { sources: ChatSource[]; tone: 
         <svg className={cn("transition-transform duration-200", open && "rotate-180")} width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><path d="m6 9 6 6 6-6" /></svg>
       </button>
       {open && (
-        <ol id={listId} className={cn("mt-1 w-full space-y-0.5 border-l pl-3", rail ? "border-white/[0.12]" : "border-polaris-500/20")}>
+        <ol id={listId} className={cn("mt-1 w-full space-y-0.5 border-l pl-3", "border-polaris-500/20")}>
           {sources.map((s, i) => {
             const linked = /^https?:/.test(s.uri);
             const body = (
               <>
-                <span className={cn("w-4 shrink-0 font-mono text-[11px] tabular-nums", rail ? "text-paper/40" : "text-ink-muted")}>{i + 1}</span>
+                <span className={cn("w-4 shrink-0 font-mono text-[11px] tabular-nums", "text-ink-muted")}>{i + 1}</span>
                 <span className="truncate">{s.label}</span>
                 {linked && <span aria-hidden className="shrink-0 opacity-60">↗</span>}
               </>
             );
             const cls = cn(
               "flex items-center gap-2 rounded-md py-1 text-[12.5px]",
-              rail ? "text-paper/75" : "text-ink-dim",
-              linked && (rail ? "hover:text-paper" : "hover:text-polaris-700 dark:hover:text-polaris-200"),
+              "text-ink-dim",
+              linked && ("hover:text-polaris-700 dark:hover:text-polaris-200"),
             );
             return (
               <li key={`${s.label}-${i}`}>
@@ -208,12 +206,12 @@ export function ThinkingRow({ label, tone }: { label: string; tone: ChatTone }) 
         {[0, 1, 2].map((i) => (
           <span
             key={i}
-            className={cn("h-1.5 w-1.5 rounded-full animate-pulse", rail ? "bg-polaris-200/70" : "bg-polaris-500/60")}
+            className={cn("h-1.5 w-1.5 rounded-full animate-pulse", "bg-polaris-500/60")}
             style={{ animationDelay: `${i * 160}ms`, animationDuration: "1.1s" }}
           />
         ))}
       </span>
-      <span className={cn("text-[13px]", rail ? "text-paper/60" : "text-ink-muted")}>{label}</span>
+      <span className={cn("text-[13px]", "text-ink-muted")}>{label}</span>
     </div>
   );
 }
@@ -265,9 +263,8 @@ export function ChatComposer<M extends string>({
       <div
         className={cn(
           "relative rounded-[26px] border transition-[border-color,box-shadow] duration-200",
-          rail
-            ? "border-white/[0.12] bg-white/[0.06] focus-within:border-polaris-300/50"
-            : "border-polaris-500/15 bg-paper-card shadow-[0_10px_30px_-18px_rgba(44,24,16,0.35)] focus-within:border-polaris-500/40 dark:border-white/[0.12] dark:shadow-[0_10px_30px_-16px_rgba(0,0,0,0.6)]",
+          "border-polaris-500/15 bg-paper-card focus-within:border-polaris-500/40 dark:border-white/[0.12]",
+          rail ? "shadow-[0_6px_18px_-12px_rgba(44,24,16,0.3)]" : "shadow-[0_10px_30px_-18px_rgba(44,24,16,0.35)] dark:shadow-[0_10px_30px_-16px_rgba(0,0,0,0.6)]",
         )}
       >
         <textarea
@@ -289,9 +286,8 @@ export function ChatComposer<M extends string>({
           className={cn(
             // The composer box shows focus; the textarea itself draws no ring.
             "block w-full resize-none bg-transparent outline-none focus:outline-none focus-visible:outline-none focus:ring-0 focus-visible:ring-0",
-            rail
-              ? "px-4 pt-3 text-[13.5px] text-paper placeholder:text-paper/40"
-              : "px-5 pt-4 text-[15px] text-ink placeholder:text-ink-muted",
+            "text-ink placeholder:text-ink-muted",
+            rail ? "px-4 pt-3 text-[13.5px]" : "px-5 pt-4 text-[15px]",
           )}
         />
         <div className={cn("flex items-center gap-1.5", rail ? "px-2 pb-2 pt-1" : "px-3 pb-3 pt-2")}>
@@ -311,9 +307,7 @@ export function ChatComposer<M extends string>({
               title="Back to General"
               className={cn(
                 "inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[12.5px] font-medium transition-colors",
-                rail
-                  ? "bg-polaris-400/15 text-polaris-100 hover:bg-polaris-400/25"
-                  : "bg-polaris-500/10 text-polaris-700 hover:bg-polaris-500/15 dark:text-polaris-200",
+                "bg-polaris-500/10 text-polaris-700 hover:bg-polaris-500/15 dark:text-polaris-200",
               )}
             >
               {activeMode.label}
@@ -328,7 +322,7 @@ export function ChatComposer<M extends string>({
                 aria-label="Stop answering"
                 className={cn(
                   "inline-flex h-9 w-9 items-center justify-center rounded-full transition-colors",
-                  rail ? "bg-paper text-ink hover:bg-paper-soft" : "bg-ink text-paper hover:bg-polaris-700",
+                  "bg-ink text-paper hover:bg-polaris-700",
                 )}
               >
                 <span className="h-3 w-3 rounded-[3px] bg-current" />
@@ -343,7 +337,7 @@ export function ChatComposer<M extends string>({
                   "inline-flex h-9 w-9 items-center justify-center rounded-full transition-[background-color,transform] duration-150 active:scale-95",
                   canSend
                     ? "bg-polaris-600 text-white hover:bg-polaris-700"
-                    : rail ? "bg-white/[0.08] text-paper/35" : "bg-ink/[0.07] text-ink-muted dark:bg-white/[0.08]",
+                    : "bg-ink/[0.07] text-ink-muted dark:bg-white/[0.08]",
                 )}
               >
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 19V5M5 12l7-7 7 7" /></svg>
@@ -353,7 +347,7 @@ export function ChatComposer<M extends string>({
         </div>
       </div>
       {footnote && (
-        <p className={cn("mt-2 px-2 text-center text-[11.5px] leading-snug", rail ? "text-paper/40" : "text-ink-muted")}>{footnote}</p>
+        <p className={cn("mt-2 px-2 text-center text-[11.5px] leading-snug", "text-ink-muted")}>{footnote}</p>
       )}
     </div>
   );
@@ -395,9 +389,8 @@ function TuneMenu<M extends string>({
         onClick={() => setOpen(!open)}
         className={cn(
           "inline-flex h-8 w-8 items-center justify-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2",
-          rail
-            ? cn("text-paper/65 hover:bg-white/[0.08] hover:text-paper focus-visible:ring-polaris-300/60", open && "bg-white/[0.1] text-paper")
-            : cn("text-ink-dim hover:bg-polaris-500/[0.08] hover:text-ink focus-visible:ring-polaris-400/50", open && "bg-polaris-500/10 text-ink"),
+          "text-ink-dim hover:bg-polaris-500/[0.08] hover:text-ink focus-visible:ring-polaris-400/50",
+          open && "bg-polaris-500/10 text-ink",
         )}
       >
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
@@ -413,12 +406,10 @@ function TuneMenu<M extends string>({
           aria-label="Chat settings"
           className={cn(
             "absolute bottom-[calc(100%+10px)] left-0 z-40 w-[min(380px,calc(100vw-40px))] origin-bottom-left rounded-2xl p-2",
-            rail
-              ? "border border-white/[0.12] bg-[#241a14] text-paper shadow-[0_18px_40px_-12px_rgba(0,0,0,0.7)]"
-              : "border border-polaris-500/15 bg-paper-card text-ink shadow-[0_18px_40px_-14px_rgba(44,24,16,0.35)] dark:border-white/[0.12]",
+            "border border-polaris-500/15 bg-paper-card text-ink shadow-[0_18px_40px_-14px_rgba(44,24,16,0.35)] dark:border-white/[0.12]",
           )}
         >
-          <div className={cn("px-2.5 pb-1 pt-1.5 text-[11.5px] font-semibold", rail ? "text-paper/55" : "text-ink-muted")}>Mode</div>
+          <div className={cn("px-2.5 pb-1 pt-1.5 text-[11.5px] font-semibold", "text-ink-muted")}>Mode</div>
           <div role="radiogroup" aria-label="Mode" className="grid gap-0.5">
             {modes.map((m) => {
               const active = m.id === mode;
@@ -431,24 +422,24 @@ function TuneMenu<M extends string>({
                   onClick={() => setMode(m.id)}
                   className={cn(
                     "flex items-center gap-3 rounded-xl px-2.5 py-2 text-left transition-colors",
-                    rail ? "hover:bg-white/[0.07]" : "hover:bg-polaris-500/[0.07]",
-                    active && (rail ? "bg-white/[0.07]" : "bg-polaris-500/[0.07]"),
+                    "hover:bg-polaris-500/[0.07]",
+                    active && ("bg-polaris-500/[0.07]"),
                   )}
                 >
                   <span className="min-w-0 flex-1">
                     <span className="block text-[13.5px] font-medium">{m.label}</span>
-                    {m.desc && <span className={cn("block text-[12px]", rail ? "text-paper/50" : "text-ink-muted")}>{m.desc}</span>}
+                    {m.desc && <span className={cn("block text-[12px]", "text-ink-muted")}>{m.desc}</span>}
                   </span>
                   {active && (
-                    <svg className={rail ? "text-polaris-200" : "text-polaris-600 dark:text-polaris-200"} width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M20 6 9 17l-5-5" /></svg>
+                    <svg className={"text-polaris-600 dark:text-polaris-200"} width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M20 6 9 17l-5-5" /></svg>
                   )}
                 </button>
               );
             })}
           </div>
           {settings && (
-            <div className={cn("mt-1.5 border-t px-1 pb-1 pt-2.5", rail ? "border-white/[0.08]" : "border-polaris-500/10")}>
-              <div className={cn("px-1.5 pb-2 text-[11.5px] font-semibold", rail ? "text-paper/55" : "text-ink-muted")}>Speed</div>
+            <div className={cn("mt-1.5 border-t px-1 pb-1 pt-2.5", "border-polaris-500/10")}>
+              <div className={cn("px-1.5 pb-2 text-[11.5px] font-semibold", "text-ink-muted")}>Speed</div>
               {settings}
             </div>
           )}
@@ -478,7 +469,7 @@ export function SpeedPicker({ value, onChange, tone }: { value: ChatSpeed; onCha
       <div
         role="radiogroup"
         aria-label="Speed"
-        className={cn("grid grid-cols-3 gap-1 rounded-xl p-1", rail ? "bg-white/[0.06]" : "bg-polaris-500/[0.07] dark:bg-white/[0.06]")}
+        className={cn("grid grid-cols-3 gap-1 rounded-xl p-1", "bg-polaris-500/[0.07] dark:bg-white/[0.06]")}
       >
         {SPEEDS.map((s) => {
           const active = current === s.id;
@@ -493,7 +484,7 @@ export function SpeedPicker({ value, onChange, tone }: { value: ChatSpeed; onCha
                 "rounded-lg py-1.5 text-[13px] font-medium transition-colors",
                 active
                   ? "bg-polaris-600 text-white shadow-[0_1px_2px_rgba(44,24,16,0.25)]"
-                  : rail ? "text-paper/65 hover:text-paper" : "text-ink-dim hover:text-ink",
+                  : "text-ink-dim hover:text-ink",
               )}
             >
               {s.label}
@@ -501,7 +492,7 @@ export function SpeedPicker({ value, onChange, tone }: { value: ChatSpeed; onCha
           );
         })}
       </div>
-      <p className={cn("mt-2 px-0.5 text-[12px] leading-snug", rail ? "text-paper/50" : "text-ink-muted")}>
+      <p className={cn("mt-2 px-0.5 text-[12px] leading-snug", "text-ink-muted")}>
         {hint}. Answers come from Gemma 4, with free backup models when it is busy.
       </p>
     </div>

@@ -7,18 +7,18 @@ import { useTheme } from "./ThemeProvider";
 
 /**
  * A plan label, not a switch. ThreeUI's shader supplies the lit capsule.
- * Pro and Elite share one treatment on purpose: every paid tier gets the same
- * capsule, light and motion, and only the label changes.
+ * Pro and Elite share the same capsule, light and motion; Elite is struck in
+ * gold and Pro in copper, so the two tiers read apart at a glance.
  */
 export function ProBadge() {
-  return <PlanShaderBadge label="PRO" ariaLabel="Pro plan" />;
+  return <PlanShaderBadge tier="pro" label="PRO" ariaLabel="Pro plan" />;
 }
 
 export function EliteBadge() {
-  return <PlanShaderBadge label="ELITE" ariaLabel="Elite plan" />;
+  return <PlanShaderBadge tier="elite" label="ELITE" ariaLabel="Elite plan" />;
 }
 
-function PlanShaderBadge({ label, ariaLabel }: { label: string; ariaLabel: string }) {
+function PlanShaderBadge({ tier, label, ariaLabel }: { tier: "pro" | "elite"; label: string; ariaLabel: string }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const { theme } = useTheme();
 
@@ -53,7 +53,7 @@ function PlanShaderBadge({ label, ariaLabel }: { label: string; ariaLabel: strin
     };
   }, [theme]);
 
-  return <span className={styles.badge} data-mode={theme} aria-label={ariaLabel}>
+  return <span className={styles.badge} data-mode={theme} data-tier={tier} aria-label={ariaLabel}>
     <canvas ref={canvasRef} aria-hidden="true" />
     <span>{label}</span>
   </span>;

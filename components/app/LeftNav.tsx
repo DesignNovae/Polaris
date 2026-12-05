@@ -201,7 +201,7 @@ function NavGlyph({ id }: { id: NavItem["id"] }) {
  * PlanBadge - designed specifically for the LeftNav's dark-glass surface.
  * The generic Pill component's contrast values don't pop against the dark
  * glass background, so we ship a tuned variant here: the shared shader
- * capsule for paid tiers (Pro and Elite look identical) + subtle dark-glass
+ * capsule for paid tiers (copper for Pro, gold for Elite) + subtle dark-glass
  * overlay for free.
  */
 function PlanBadge({ plan }: { plan: Plan }) {

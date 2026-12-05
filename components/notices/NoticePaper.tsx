@@ -154,7 +154,7 @@ export function NoticePaper({ notice, date, onDisplayed, onClose }: Props) {
           {mounted && (
             <iframe
               ref={frame}
-              src="/effects/notice-paper.html?v=2"
+              src="/effects/notice-paper.html?v=3"
               sandbox="allow-scripts"
               title="Polaris interactive notice paper — drag to turn"
               onLoad={() => setLoaded(true)}

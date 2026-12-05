@@ -23,6 +23,17 @@ paper = paper
     "<title>3D Paper — Site of the Year</title>",
     "<title>Polaris notice</title>",
   );
+// Reduced motion used to freeze the wave at one instant, so on any device with
+// animations turned down (Windows "Animation effects" off, for one) the paper
+// read as a flat, solid sheet. Keep it moving, slowly: a quarter-speed wave and
+// a third of the idle drift, with nothing fast or looping in the field of view.
+const frozenWave = "uni.uTime.value = REDUCED ? 2.4 : t;";
+const frozenIdle = "const idle = REDUCED ? 0 : 1;";
+if (!paper.includes(frozenWave) || !paper.includes(frozenIdle))
+  throw new Error("Paper reduced-motion anchors changed");
+paper = paper
+  .replace(frozenWave, "uni.uTime.value = REDUCED ? 2.4 + t*0.22 : t;")
+  .replace(frozenIdle, "const idle = REDUCED ? 0.35 : 1;");
 paper = paper.replace("new T.PointLight(0xb8ff3c", "new T.PointLight(0xd99a63");
 paper = paper.replace(
   "uRimCol:{value:new T.Color(0x9dff5a)}",

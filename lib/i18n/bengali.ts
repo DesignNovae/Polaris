@@ -8,6 +8,7 @@
 
 import { BN_PRETRANSLATED } from "./bengali.pretranslated";
 import { BN_REVIEWED_OVERRIDES } from "./bengali.reviewed";
+import { BN_ADDITIONS } from "./bengali.additions";
 import { BN_LANDING } from "./bengali.landing";
 import { BN_JUDGE_WORKSPACE } from "./bengali.judge";
 
@@ -1272,7 +1273,7 @@ export function translateUiText(value: string): string {
     return value;
   }
 
-  const exact = BN_JUDGE_WORKSPACE[text] ?? BN_LANDING[text] ?? BN_UI[text] ?? BN_UI_SECONDARY[text] ?? BN_REVIEWED_OVERRIDES[text];
+  const exact = BN_JUDGE_WORKSPACE[text] ?? BN_LANDING[text] ?? BN_UI[text] ?? BN_UI_SECONDARY[text] ?? BN_REVIEWED_OVERRIDES[text] ?? BN_ADDITIONS[text];
   if (exact) return `${leading}${toBengaliDigits(exact)}${trailing}`;
 
   const translated = dynamicBengali(text);

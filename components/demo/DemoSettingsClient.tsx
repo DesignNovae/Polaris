@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { SettingsShell, type SettingsSectionId } from "@/components/app/SettingsShell";
 import { SettingsAppearance, SettingsMarketplace, SettingsNotifications } from "@/components/app/SettingsTogglePanels";
-import { Card, Pill, Tag } from "@/components/app/ui";
+import { Card, ELITE_PILL, Pill, Tag } from "@/components/app/ui";
 import { GemmaKeyCard } from "@/components/app/GemmaKeyCard";
 import { DEMO_USER } from "@/lib/demo/polaris";
 import { clearDemoStrategistHistory, listDemoStrategistThreads } from "@/lib/demo/strategist-history";
@@ -86,7 +86,7 @@ export function DemoSettingsClient() {
     <Card className="p-4 bg-paper-soft shadow-none dark:bg-white/[0.04]">
       <div className="text-[10px] uppercase tracking-[0.2em] text-ink-muted font-semibold">Account snapshot</div>
       <div className="mt-3 flex items-center gap-2"><div className="h-9 w-9 rounded-full bg-polaris-500 text-white grid place-items-center font-serif text-[12px] font-bold">PS</div><div><div className="text-[13px] font-semibold text-ink">{profile.name}</div><div className="text-[10.5px] text-ink-muted">Public judge workspace</div></div></div>
-      <dl className="mt-3 space-y-2 text-[11.5px]"><Row k="Plan" v={<Pill tone="aurora">Elite</Pill>} /><Row k="Profile" v="100% complete" /><Row k="Memory" v={`${memory.length} facts`} /><Row k="Language" v="English and Bengali" /></dl>
+      <dl className="mt-3 space-y-2 text-[11.5px]"><Row k="Plan" v={<Pill className={ELITE_PILL}>Elite</Pill>} /><Row k="Profile" v="100% complete" /><Row k="Memory" v={`${memory.length} facts`} /><Row k="Language" v="English and Bengali" /></dl>
     </Card>
   );
 

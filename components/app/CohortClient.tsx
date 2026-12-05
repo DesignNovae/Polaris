@@ -89,15 +89,24 @@ export function CohortClient({ demoCohort }: { demoCohort?: Cohort } = {}) {
       />
 
       <div className="mt-6 flex flex-wrap items-center gap-3">
-        <label className="flex cursor-pointer items-center gap-2 text-[13px] text-ink-dim">
-          <input
-            type="checkbox"
-            checked={matchCountry}
-            onChange={(e) => setMatchCountry(e.target.checked)}
-            className="accent-polaris-500"
-          />
-          Only students from my country
-        </label>
+        {demoCohort ? (
+          // The demo shows one fixed sample, so a country filter would change
+          // nothing; say what this is instead of offering a dead control.
+          <p className="flex flex-wrap items-center gap-2 text-[13px] text-ink-dim">
+            <Pill tone="polaris">Sample cohort</Pill>
+            With an account you can compare against students from your own country.
+          </p>
+        ) : (
+          <label className="flex cursor-pointer items-center gap-2 text-[13px] text-ink-dim">
+            <input
+              type="checkbox"
+              checked={matchCountry}
+              onChange={(e) => setMatchCountry(e.target.checked)}
+              className="accent-polaris-500"
+            />
+            Only students from my country
+          </label>
+        )}
         {cohort && !busy && (
           <Pill tone="ink">
             {cohort.cohortSize} student{cohort.cohortSize === 1 ? "" : "s"}

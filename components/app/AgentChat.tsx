@@ -660,12 +660,23 @@ export function AgentChat({ studentInitials, pathLabel, contextChips = [], demo 
     <>
     {/* Floating chat trigger - below xl only */}
     {!mobileOpen && (
+      // A dark brown pill in either theme: the compass mark says "Polaris",
+      // the label says what it does, and the needle swings on hover.
       <button
         onClick={() => setMobileOpen(true)}
         aria-label="Open Strategist chat"
-        className="xl:hidden fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] right-5 z-40 h-12 w-12 rounded-full bg-gradient-to-br from-polaris-500 to-nova-500 text-white flex items-center justify-center shadow-pop active:scale-95 transition-transform"
+        className="group xl:hidden fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] right-5 z-40 inline-flex h-12 items-center gap-2.5 rounded-full bg-[#2a1d15] pl-1.5 pr-1.5 text-[#f6efe6] ring-1 ring-inset ring-white/[0.08] shadow-[0_10px_28px_-10px_rgba(20,12,8,0.65),0_2px_6px_-2px_rgba(20,12,8,0.4)] transition-[transform,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-[0_16px_34px_-12px_rgba(20,12,8,0.7),0_3px_8px_-3px_rgba(20,12,8,0.45)] active:translate-y-0 active:scale-[0.97] sm:pr-4"
       >
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12a8.5 8.5 0 1 1-3.4-6.8L21 4l-1.2 3.6A8.5 8.5 0 0 1 21 12z"/></svg>
+        <span className="relative inline-flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-[#c47d4e] to-[#8b5e3c] shadow-[inset_0_1px_0_rgba(255,255,255,0.25)]">
+          <svg className="transition-transform duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:rotate-[28deg]" viewBox="0 0 32 32" width="22" height="22" fill="none" aria-hidden>
+            <circle cx="16" cy="16" r="12.5" stroke="#fff6ea" strokeWidth="1.5" opacity="0.5" />
+            <polygon points="16,4.5 18.8,15 16,13.4 13.2,15" fill="#fff6ea" />
+            <polygon points="16,27.5 18.8,17 16,18.6 13.2,17" fill="#fff6ea" opacity="0.55" />
+            <circle cx="16" cy="16" r="1.9" fill="#fff6ea" />
+          </svg>
+          <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-aurora-400 ring-2 ring-[#2a1d15]" aria-hidden />
+        </span>
+        <span className="hidden text-[13.5px] font-semibold tracking-[-0.005em] sm:inline">Ask Strategist</span>
       </button>
     )}
 
@@ -685,7 +696,7 @@ export function AgentChat({ studentInitials, pathLabel, contextChips = [], demo 
         // h-full + min-h-0 fills the parent column exactly; overflow-hidden so
         // only the inner messages region scrolls. Locked into the flex shell,
         // never moves when the main pane scrolls.
-        "app-glass-dark shrink-0 border-l border-white/[0.06] flex flex-col min-h-0 overflow-hidden text-paper",
+        "bg-paper-soft shrink-0 border-l border-polaris-500/10 dark:border-polaris-500/10 flex flex-col min-h-0 overflow-hidden text-ink",
         // Desktop (xl+): static column. Below xl: fixed right overlay drawer.
         "fixed inset-y-0 right-0 z-50 h-[100dvh] transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]",
         "xl:static xl:translate-x-0 xl:z-auto xl:relative",
@@ -716,22 +727,22 @@ export function AgentChat({ studentInitials, pathLabel, contextChips = [], demo 
       {/* ─── Mission control: sync status + focus + insight ─── */}
       {roadmapState.doc ? (
         <div className="px-3 pb-2">
-          <details className="group rounded-2xl bg-white/[0.04] ring-1 ring-inset ring-white/[0.08]">
-            <summary className="flex cursor-pointer list-none items-center gap-2 px-3 py-2 text-[11px] text-paper/75 marker:hidden">
+          <details className="group rounded-2xl bg-polaris-500/[0.06] ring-1 ring-inset ring-polaris-500/15">
+            <summary className="flex cursor-pointer list-none items-center gap-2 px-3 py-2 text-[11px] text-ink-dim marker:hidden">
               <span className="relative flex h-2 w-2 shrink-0" aria-hidden>
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-aurora-400 opacity-50" />
                 <span className="relative inline-flex h-2 w-2 rounded-full bg-aurora-400" />
               </span>
               <span className="min-w-0 flex-1 truncate">
-                <span className="font-semibold text-paper">{focusNode?.title ?? "Roadmap context"}</span>
+                <span className="font-semibold text-ink">{focusNode?.title ?? "Roadmap context"}</span>
                 {focusNode ? ` · ${focusNode.progress}%` : ""}
               </span>
-              <span className="text-[10.5px] text-paper/45">Roadmap</span>
+              <span className="text-[10.5px] text-ink-muted">Roadmap</span>
               <svg className="transition-transform group-open:rotate-180" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
                 <path d="M6 9l6 6 6-6" />
               </svg>
             </summary>
-            <div className="space-y-1.5 border-t border-white/[0.06] p-1.5">
+            <div className="space-y-1.5 border-t border-polaris-500/10 p-1.5">
               <div className="px-1.5 pt-0.5">
                 <SyncStatusRow lastSyncAt={roadmapState.lastSyncAt} eventCount={roadmapState.events.length} />
               </div>
@@ -745,15 +756,15 @@ export function AgentChat({ studentInitials, pathLabel, contextChips = [], demo 
               )}
 
               {applied ? (
-            <div className="rounded-xl px-3 py-2 bg-aurora-400/15 ring-1 ring-inset ring-aurora-400/40 text-[11.5px] text-paper leading-snug">
-              <span className="font-bold text-aurora-200">Roadmap updated:</span> {applied}
+            <div className="rounded-xl px-3 py-2 bg-aurora-400/15 ring-1 ring-inset ring-aurora-400/40 text-[11.5px] text-ink leading-snug">
+              <span className="font-bold text-aurora-700 dark:text-aurora-200">Roadmap updated:</span> {applied}
             </div>
           ) : insight && (
             <div className={cn(
               "rounded-xl px-3 py-2 ring-1 ring-inset text-[11.5px] leading-snug",
-              insight.tone === "warn" ? "bg-nova-400/10 ring-nova-400/30 text-paper" :
-              insight.tone === "good" ? "bg-aurora-400/10 ring-aurora-400/30 text-paper" :
-              "bg-white/[0.04] ring-white/[0.10] text-paper/85",
+              insight.tone === "warn" ? "bg-nova-400/10 ring-nova-400/30 text-ink" :
+              insight.tone === "good" ? "bg-aurora-400/10 ring-aurora-400/30 text-ink" :
+              "bg-polaris-500/[0.06] ring-polaris-500/15 text-ink-dim",
             )}>
               <div className="flex items-start gap-2">
                 <span className="mt-0.5 shrink-0">{insight.tone === "warn" ? "⚠" : insight.tone === "good" ? "✦" : "ℹ"}</span>
@@ -778,7 +789,7 @@ export function AgentChat({ studentInitials, pathLabel, contextChips = [], demo 
           </details>
         </div>
       ) : contextChips.length > 0 && (
-        <div className="px-4 py-2 border-b border-white/[0.06] flex items-center gap-2 overflow-x-auto">
+        <div className="px-4 py-2 border-b border-polaris-500/10 flex items-center gap-2 overflow-x-auto">
           {contextChips.map(c => <Tag key={c}>{c}</Tag>)}
         </div>
       )}
@@ -844,13 +855,13 @@ function SyncStatusRow({ lastSyncAt, eventCount }: { lastSyncAt: number | null; 
     ago < 3600 ? `${Math.round(ago / 60)}m ago` :
     `${Math.round(ago / 3600)}h ago`;
   return (
-    <div className="flex items-center gap-1.5 text-[10px] font-mono text-paper/55">
+    <div className="flex items-center gap-1.5 text-[10px] font-mono text-ink-muted">
       <span className="relative flex h-1.5 w-1.5">
         <span className="absolute inline-flex h-full w-full rounded-full bg-aurora-400 opacity-60 animate-ping" />
         <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-aurora-400" />
       </span>
       Synced with Roadmap · updated {agoLabel}
-      {eventCount > 0 && <span className="ml-auto text-paper/40">{eventCount} event{eventCount === 1 ? "" : "s"}</span>}
+      {eventCount > 0 && <span className="ml-auto text-ink-muted">{eventCount} event{eventCount === 1 ? "" : "s"}</span>}
     </div>
   );
 }
@@ -876,12 +887,12 @@ function FocusCard({
         "absolute inset-0",
         isSelected
           ? "bg-gradient-to-r from-polaris-400 via-nova-400 to-aurora-400 opacity-70"
-          : "bg-white/[0.10]",
+          : "bg-polaris-500/[0.06]",
       )} />
-      <div className="relative rounded-[10.5px] bg-ink/90 px-3 py-2.5">
+      <div className="relative rounded-[10.5px] bg-paper-card px-3 py-2.5">
         <div className="flex items-center gap-2">
           <div className="min-w-0 flex-1">
-            <div className="text-[9.5px] uppercase tracking-[0.18em] font-bold text-polaris-300 flex items-center gap-1.5">
+            <div className="text-[9.5px] uppercase tracking-[0.18em] font-bold text-polaris-700 dark:text-polaris-300 flex items-center gap-1.5">
               {isSelected ? "Focused on this node" : "Current mission"}
               {isSelected && (
                 <span className="relative flex h-1.5 w-1.5">
@@ -890,27 +901,27 @@ function FocusCard({
                 </span>
               )}
             </div>
-            <div className="text-[12.5px] font-semibold text-paper truncate mt-0.5">{node.title}</div>
-            <div className="text-[10px] font-mono text-paper/55 mt-0.5 truncate">
+            <div className="text-[12.5px] font-semibold text-ink truncate mt-0.5">{node.title}</div>
+            <div className="text-[10px] font-mono text-ink-muted mt-0.5 truncate">
               {node.branchCategory} · {phaseLabel} · {node.status} · {node.priority} priority
             </div>
           </div>
           {/* progress ring */}
           <span className="relative h-9 w-9 shrink-0">
             <svg viewBox="0 0 36 36" className="h-full w-full -rotate-90">
-              <circle cx="18" cy="18" r={r} fill="none" strokeWidth="3" className="stroke-white/10" />
+              <circle cx="18" cy="18" r={r} fill="none" strokeWidth="3" className="stroke-polaris-500/15" />
               <circle
                 cx="18" cy="18" r={r} fill="none" strokeWidth="3" strokeLinecap="round"
                 strokeDasharray={c} strokeDashoffset={c - (c * node.progress) / 100}
                 className="stroke-polaris-400 transition-all duration-700"
               />
             </svg>
-            <span className="absolute inset-0 flex items-center justify-center text-[8.5px] font-mono font-bold text-paper/85">
+            <span className="absolute inset-0 flex items-center justify-center text-[8.5px] font-mono font-bold text-ink-dim">
               {node.progress}%
             </span>
           </span>
           {onClear && (
-            <button onClick={onClear} aria-label="Clear focus" className="shrink-0 text-paper/45 hover:text-paper p-1 -mr-1 transition-colors">
+            <button onClick={onClear} aria-label="Clear focus" className="shrink-0 text-ink-muted hover:text-ink p-1 -mr-1 transition-colors">
               <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
             </button>
           )}
@@ -925,10 +936,10 @@ function Header({ pathLabel, onClose }: { pathLabel: string; onClose: () => void
     <div className="flex items-center gap-2.5 px-3 pb-2 pt-3">
       <PolarisGlyph size={30} tone="rail" />
       <div className="min-w-0 flex-1">
-        <div className="font-serif text-[15px] font-bold leading-none tracking-[-0.01em] text-paper">Strategist</div>
-        <div className="mt-1 truncate text-[11.5px] text-paper/50">{pathLabel}</div>
+        <div className="font-serif text-[15px] font-bold leading-none tracking-[-0.01em] text-ink">Strategist</div>
+        <div className="mt-1 truncate text-[11.5px] text-ink-muted">{pathLabel}</div>
       </div>
-      <button onClick={onClose} aria-label="Close" className="inline-flex h-8 w-8 items-center justify-center rounded-full text-paper/60 transition-colors hover:bg-white/10 hover:text-paper">
+      <button onClick={onClose} aria-label="Close" className="inline-flex h-8 w-8 items-center justify-center rounded-full text-ink-dim transition-colors hover:bg-polaris-500/[0.08] hover:text-ink">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><path d="M6 6l12 12 M18 6L6 18"/></svg>
       </button>
     </div>
@@ -939,8 +950,8 @@ function EmptyState({ prompts, onPick, disabled }: { prompts: string[]; onPick: 
   return (
     <div className="flex min-h-full flex-col justify-end gap-4 pb-2">
       <div>
-        <div className="font-serif text-[19px] font-bold leading-snug tracking-[-0.015em] text-paper">How can I help with your plan?</div>
-        <p className="mt-1.5 text-[13px] leading-relaxed text-paper/60">
+        <div className="font-serif text-[19px] font-bold leading-snug tracking-[-0.015em] text-ink">How can I help with your plan?</div>
+        <p className="mt-1.5 text-[13px] leading-relaxed text-ink-dim">
           I read your profile, roadmap and deadlines, and I cite what I use.
         </p>
       </div>
@@ -950,10 +961,10 @@ function EmptyState({ prompts, onPick, disabled }: { prompts: string[]; onPick: 
             key={q}
             onClick={() => onPick(q)}
             disabled={disabled}
-            className="group flex items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-left text-[13px] text-paper/80 ring-1 ring-inset ring-white/[0.1] transition-colors hover:bg-white/[0.06] hover:text-paper disabled:opacity-50"
+            className="group flex items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-left text-[13px] text-ink-dim ring-1 ring-inset ring-polaris-500/15 transition-colors hover:bg-polaris-500/[0.08] hover:text-ink disabled:opacity-50"
           >
             <span className="min-w-0">{q}</span>
-            <svg className="shrink-0 text-paper/40 transition-transform duration-200 group-hover:translate-x-0.5" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+            <svg className="shrink-0 text-ink-muted transition-transform duration-200 group-hover:translate-x-0.5" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 12h14M13 6l6 6-6 6" /></svg>
           </button>
         ))}
       </div>
@@ -1049,7 +1060,7 @@ function RailResizeHandle({
           "h-full w-px transition-all duration-200",
           resizing
             ? "bg-polaris-400 w-[2px]"
-            : "bg-white/10 group-hover:bg-polaris-400 group-hover:w-[2px]",
+            : "bg-polaris-500/15 group-hover:bg-polaris-400 group-hover:w-[2px]",
         )}
       />
     </div>

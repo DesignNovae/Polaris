@@ -54,6 +54,9 @@ export const Icon = {
 
 // ─── Pill / Tag / Card ────────────────────────────────────────────────────────
 
+/** Gold styling for the Elite plan label, so it reads apart from Pro's copper. */
+export const ELITE_PILL = "bg-[#f6e3a8] text-[#7a5a0c] ring-[#d9ad3c]/60 dark:bg-[#d4a72c]/20 dark:text-[#f6dc8e] dark:ring-[#e3b94a]/45";
+
 export function Pill({ tone = "polaris", soft = true, children, className }: { tone?: Tone; soft?: boolean; children: ReactNode; className?: string }) {
   const map: Record<Tone, string> = {
     polaris: soft

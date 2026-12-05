@@ -408,12 +408,12 @@ function PlanBadge({ plan, onDark }: { plan: "free" | "pro" | "elite"; onDark?: 
   const styleDark = {
     free: "bg-white/10 text-paper/70 ring-white/10",
     pro: "bg-polaris-400/25 text-[#F4D7BC] ring-polaris-400/30",
-    elite: "bg-polaris-400/25 text-[#F4D7BC] ring-polaris-400/30",
+    elite: "bg-[#d4a72c]/20 text-[#F6DC8E] ring-[#e3b94a]/40",
   }[plan];
   const styleLight = {
     free: "bg-paper-soft text-ink-dim ring-ink/10",
     pro: "bg-polaris-500/15 text-polaris-600 ring-polaris-400/40",
-    elite: "bg-polaris-500/15 text-polaris-600 ring-polaris-400/40",
+    elite: "bg-[#f3dc98]/60 text-[#7a5a0c] ring-[#c9971f]/45",
   }[plan];
   return (
     <span

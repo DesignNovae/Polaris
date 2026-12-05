@@ -22,6 +22,7 @@ import { RoadmapScheduleWorkspace } from "./RoadmapScheduleWorkspace";
 import { RoadmapWeekModal } from "./RoadmapWeekModal";
 import { TargetPortfolioEditor } from "./TargetPortfolioEditor";
 import { track } from "@/lib/analytics";
+import { PlanOrbit } from "./PlanOrbit";
 
 export function RoadmapPageClient({
   defaultLevel, initialProfile = null, initialDoc, apiBase = "/api/roadmap/v2", demo = false,
@@ -217,33 +218,45 @@ export function RoadmapPageClient({
         transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
         className="mb-8"
       >
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div className="min-w-0">
-            <div className="text-[10.5px] uppercase tracking-[0.22em] text-ink-muted font-medium mb-1.5">
-              {doc.config.durationDays}-day plan · {doc.schedule?.units.length ?? doc.phases.length} {doc.config.timelineMode} units · {doneCount}/{nodes.length} missions done
-            </div>
-            <h1 className="font-serif text-[30px] sm:text-[34px] leading-[1.05] font-bold tracking-tight text-ink">
-              {doc.title}
-            </h1>
-            {currentNode && (
-              <p className="text-[13px] text-ink-dim mt-1.5">
-                <span className="inline-block h-2 w-2 rounded-full bg-polaris-500 animate-pulse mr-1.5" />
-                Now growing: <button onClick={() => openNode(currentNode.id)} className="font-medium text-ink hover:text-polaris-600 transition-colors">{currentNode.title}</button>
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-5">
+          <div className="flex min-w-0 items-center gap-5">
+            <PlanOrbit percent={overall} />
+            <div className="min-w-0">
+              <h1 className="text-balance font-serif text-[30px] font-bold leading-[1.05] tracking-[-0.02em] text-ink sm:text-[36px]">
+                {doc.title}
+              </h1>
+              <p className="mt-2 text-[13px] text-ink-muted tabular-nums">
+                {doc.config.durationDays} days · {doc.schedule?.units.length ?? doc.phases.length} {doc.config.timelineMode} units · {doneCount} of {nodes.length} missions done
               </p>
-            )}
+              {currentNode && (
+                <button
+                  onClick={() => openNode(currentNode.id)}
+                  className="group mt-3 inline-flex max-w-full items-center gap-2 rounded-full bg-polaris-500/[0.08] py-1.5 pl-2.5 pr-3 text-[12.5px] text-ink-dim ring-1 ring-inset ring-polaris-500/15 transition-colors hover:bg-polaris-500/[0.13] hover:text-ink dark:bg-white/[0.05] dark:ring-white/[0.1]"
+                >
+                  <span className="relative flex h-2 w-2 shrink-0" aria-hidden>
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-polaris-500 opacity-50 motion-reduce:hidden" />
+                    <span className="relative inline-flex h-2 w-2 rounded-full bg-polaris-500" />
+                  </span>
+                  <span className="shrink-0">Now growing</span>
+                  <span className="truncate font-semibold text-ink">{currentNode.title}</span>
+                  <svg className="shrink-0 text-ink-muted transition-transform duration-200 group-hover:translate-x-0.5" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+                </button>
+              )}
+            </div>
           </div>
           <div className="flex items-center gap-2">
             <button
               onClick={() => setTargetsOpen(true)}
-              className="rounded-full hairline bg-paper-card px-3.5 py-2 text-[12px] font-medium text-ink-dim hover:text-ink transition-colors"
+              className="h-10 rounded-full px-4 text-[13px] font-medium text-ink-dim ring-1 ring-inset ring-polaris-500/20 transition-colors hover:bg-polaris-500/[0.07] hover:text-ink dark:ring-white/[0.12]"
             >
               Targets
             </button>
             <button
               onClick={() => setAdaptOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-full bg-ink text-paper px-4 py-2 text-[12.5px] font-semibold hover:bg-polaris-700 transition-colors"
+              className="group inline-flex h-10 items-center gap-2 rounded-full bg-polaris-600 px-5 text-[13px] font-semibold text-white shadow-[0_8px_20px_-10px_rgba(139,94,60,0.8)] transition-[background-color,transform] duration-200 hover:-translate-y-px hover:bg-polaris-700 active:translate-y-0"
             >
-              ✦ Adapt plan
+              <svg className="transition-transform duration-500 group-hover:rotate-90" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6.3 6.3l2.8 2.8M14.9 14.9l2.8 2.8M6.3 17.7l2.8-2.8M14.9 9.1l2.8-2.8" /></svg>
+              Adapt plan
             </button>
             <button
               onClick={async () => {
@@ -251,7 +264,7 @@ export function RoadmapPageClient({
                 if (!demo) await fetch(apiBase, { method: "DELETE" });
                 setDoc(null);
               }}
-              className="rounded-full hairline bg-paper-card px-3.5 py-2 text-[12px] font-medium text-ink-dim hover:text-ink transition-colors"
+              className="h-10 rounded-full px-4 text-[13px] font-medium text-ink-dim ring-1 ring-inset ring-polaris-500/20 transition-colors hover:bg-polaris-500/[0.07] hover:text-ink dark:ring-white/[0.12]"
               title="Re-run setup"
             >
               New setup
@@ -259,53 +272,63 @@ export function RoadmapPageClient({
           </div>
         </div>
 
-        {/* Phase timeline */}
-        <div className="relative mt-4">
-          <button type="button" onClick={() => timelineRef.current?.scrollBy({ left: -260, behavior: "smooth" })} className="absolute left-0 top-1/2 z-10 hidden -translate-y-1/2 rounded-full bg-paper-card/95 px-2 py-1 text-ink-muted shadow-card ring-1 ring-inset ring-polaris-500/15 sm:block" aria-label="Scroll timeline left">‹</button>
-          <div ref={timelineRef} className="flex items-center gap-1.5 overflow-x-auto py-2 pb-3 sm:px-7 [scrollbar-width:thin]">
+        {/* Phase timeline: each unit shows its own progress line */}
+        <div className="relative mt-6">
+          <button type="button" onClick={() => timelineRef.current?.scrollBy({ left: -260, behavior: "smooth" })} className="absolute left-0 top-1/2 z-10 hidden h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-paper-card text-ink-muted shadow-card ring-1 ring-inset ring-polaris-500/15 transition-colors hover:text-ink sm:inline-flex" aria-label="Scroll timeline left">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="m15 18-6-6 6-6" /></svg>
+          </button>
+          <div ref={timelineRef} className="flex items-stretch gap-2 overflow-x-auto py-1 sm:px-10 [scrollbar-width:none]">
           {doc.phases.map((p, i) => {
             const phaseNodes = nodes.filter((n) => n.phase === i);
             const phaseUnit = doc.schedule?.units[i];
             const phaseTasks = nodes.flatMap((n) => n.tasks.filter((t) => (
               phaseUnit?.yearIndex !== undefined ? t.yearIndex === phaseUnit.yearIndex : t.unitIndex === i
             )));
-            const phaseDone = phaseTasks.length > 0
-              ? phaseTasks.every((t) => t.done)
-              : phaseNodes.length > 0 && phaseNodes.every((n) => n.status === "done");
+            const doneItems = phaseTasks.length > 0 ? phaseTasks.filter((t) => t.done).length : phaseNodes.filter((n) => n.status === "done").length;
+            const totalItems = phaseTasks.length > 0 ? phaseTasks.length : phaseNodes.length;
+            const phaseDone = totalItems > 0 && doneItems === totalItems;
             const phaseActive = phaseNodes.some((n) => n.status === "current");
-            const phaseHasContent = phaseTasks.length > 0 || phaseNodes.length > 0 || phaseUnit?.detailState === "summary" || phaseUnit?.detailState === "deferred";
             const isSelected = activePhase === i;
+            const status = phaseUnit?.detailState === "summary"
+              ? "Prepared"
+              : phaseUnit?.detailState === "deferred"
+                ? "Later"
+                : totalItems > 0 ? `${doneItems}/${totalItems}` : "";
+            const share = totalItems > 0 ? doneItems / totalItems : 0;
             return (
               <button
                 key={p}
                 onClick={() => setActivePhase(doc.config.timelineMode === "monthly" ? i : isSelected ? null : i)}
+                aria-pressed={isSelected}
                 className={cn(
-                  "shrink-0 rounded-full px-3 py-1 text-[11px] font-medium ring-1 ring-inset transition-colors cursor-pointer",
+                  "group relative min-w-[132px] shrink-0 overflow-hidden rounded-2xl px-3.5 pb-3 pt-2.5 text-left ring-1 ring-inset transition-[background-color,box-shadow,transform] duration-200",
                   isSelected
-                    ? "bg-ink text-paper ring-ink"
-                    : phaseDone
-                      ? "bg-aurora-100 text-aurora-700 ring-aurora-400/40 dark:bg-aurora-400/15 dark:text-aurora-100 hover:bg-aurora-200 dark:hover:bg-aurora-400/25"
-                      : phaseActive
-                        ? "bg-polaris-100 text-polaris-700 ring-polaris-300 dark:bg-polaris-400/20 dark:text-polaris-100 dark:ring-polaris-400/40 hover:bg-polaris-200 dark:hover:bg-polaris-400/30"
-                        : phaseHasContent
-                          ? "bg-polaris-100/60 text-polaris-700 ring-polaris-300/60 dark:bg-polaris-400/10 dark:text-polaris-200 dark:ring-polaris-400/25 hover:bg-polaris-100 dark:hover:bg-polaris-400/20"
-                          : "bg-paper-card text-ink-muted ring-polaris-500/10 dark:ring-white/10 hover:bg-paper-soft hover:text-ink",
+                    ? "bg-ink text-paper ring-ink shadow-[0_10px_24px_-14px_rgba(44,24,16,0.7)]"
+                    : "bg-paper-card text-ink ring-polaris-500/15 hover:-translate-y-px hover:ring-polaris-500/30 dark:ring-white/[0.08]",
                 )}
               >
-                {phaseDone && "✓ "}{p}
-                {phaseUnit?.detailState === "summary"
-                  ? <span className="opacity-80 font-mono"> · prepared</span>
-                  : phaseUnit?.detailState === "deferred"
-                    ? <span className="opacity-60 font-mono"> · later</span>
-                  : phaseTasks.length > 0
-                    ? <span className="opacity-60 font-mono"> · {phaseTasks.filter((t) => t.done).length}/{phaseTasks.length}</span>
-                    : phaseNodes.length > 0 && <span className="opacity-60 font-mono"> · {phaseNodes.filter((n) => n.status === "done").length}/{phaseNodes.length}</span>}
+                <span className="flex items-center justify-between gap-3">
+                  <span className="text-[13px] font-semibold">
+                    {phaseDone && <span aria-hidden className="mr-1">✓</span>}{p}
+                  </span>
+                  {phaseActive && !isSelected && <span className="h-1.5 w-1.5 rounded-full bg-polaris-500" aria-label="In progress" />}
+                </span>
+                <span className={cn("mt-0.5 block text-[11.5px] tabular-nums", isSelected ? "text-paper/65" : "text-ink-muted")}>{status || "\u00a0"}</span>
+                <span aria-hidden className={cn("absolute inset-x-3.5 bottom-1.5 h-[3px] overflow-hidden rounded-full", isSelected ? "bg-paper/15" : "bg-polaris-500/15 dark:bg-white/[0.08]")}>
+                  <motion.span
+                    className={cn("block h-full rounded-full", phaseDone ? "bg-aurora-500" : "bg-gradient-to-r from-[#e2a771] to-[#8b5e3c]")}
+                    initial={{ width: 0 }}
+                    animate={{ width: `${Math.max(share * 100, share > 0 ? 6 : 0)}%` }}
+                    transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1], delay: 0.2 + i * 0.06 }}
+                  />
+                </span>
               </button>
             );
           })}
-          <span className="shrink-0 ml-2 font-mono text-[11px] text-ink-muted tabular-nums">{overall}% grown</span>
           </div>
-          <button type="button" onClick={() => timelineRef.current?.scrollBy({ left: 260, behavior: "smooth" })} className="absolute right-0 top-1/2 z-10 hidden -translate-y-1/2 rounded-full bg-paper-card/95 px-2 py-1 text-ink-muted shadow-card ring-1 ring-inset ring-polaris-500/15 sm:block" aria-label="Scroll timeline right">›</button>
+          <button type="button" onClick={() => timelineRef.current?.scrollBy({ left: 260, behavior: "smooth" })} className="absolute right-0 top-1/2 z-10 hidden h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-paper-card text-ink-muted shadow-card ring-1 ring-inset ring-polaris-500/15 transition-colors hover:text-ink sm:inline-flex" aria-label="Scroll timeline right">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="m9 18 6-6-6-6" /></svg>
+          </button>
         </div>
 
         {lastAdaptation && (

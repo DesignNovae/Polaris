@@ -685,7 +685,7 @@ function frame(){
   requestAnimationFrame(frame);
   const dt = Math.min(clock.getDelta(), 0.05);
   const t  = clock.elapsedTime;
-  uni.uTime.value = REDUCED ? 2.4 : t;
+  uni.uTime.value = REDUCED ? 2.4 + t*0.22 : t;
 
   intro += (1 - intro) * Math.min(1, dt*1.9);
   mat.opacity = intro;
@@ -717,7 +717,7 @@ function frame(){
 
   mouse.x += (mouse.tx-mouse.x)*Math.min(1,dt*3.0);
   mouse.y += (mouse.ty-mouse.y)*Math.min(1,dt*3.0);
-  const idle = REDUCED ? 0 : 1;
+  const idle = REDUCED ? 0.35 : 1;
   const rise = 1 - intro;
   group.rotation.y = dragYaw + mouse.x*0.16 + Math.sin(t*0.23)*0.045*idle;
   group.rotation.x = dragPitch + mouse.y*0.11 + Math.sin(t*0.19)*0.026*idle + rise*0.28;

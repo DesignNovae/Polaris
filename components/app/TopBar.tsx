@@ -18,7 +18,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSession, useSignOut } from "@/components/SessionProvider";
 import { motion, AnimatePresence } from "framer-motion";
-import { Avatar, Pill } from "./ui";
+import { Avatar, ELITE_PILL, Pill } from "./ui";
 import { ProgressPill, type ProgressSummary } from "./ProgressPill";
 import { useTheme } from "./ThemeProvider";
 import { useRoadmapStrategist } from "@/lib/roadmap/store";
@@ -296,7 +296,7 @@ export function TopBar({ basePath = "", demoUser, demoProgress }: TopBarProps = 
                         <div className="text-[13.5px] font-semibold text-ink truncate">{name || "Signed in"}</div>
                         <div className="text-[11px] text-ink-muted truncate">{email}</div>
                       </div>
-                      <Pill tone={planTone}>{plan}</Pill>
+                      <Pill tone={planTone} className={plan === "elite" ? ELITE_PILL : undefined}>{plan}</Pill>
                     </div>
 
                     {/* profile completion */}
