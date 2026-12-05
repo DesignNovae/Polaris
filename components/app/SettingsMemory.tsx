@@ -127,12 +127,12 @@ export function SettingsMemory() {
         <div className="text-[11px] uppercase tracking-wider text-ink-muted font-medium mb-2">
           Tell Polaris something
         </div>
-        <div className="flex flex-col sm:flex-row gap-2">
+        <div className="flex flex-wrap gap-2">
           <input
             value={addText}
             onChange={(e) => setAddText(e.target.value)}
             placeholder="e.g. I'm aiming for Cornell EA, deadline Nov 1"
-            className="flex-1 rounded-lg border border-polaris-200 bg-paper-card px-3 py-2 text-[13px] text-ink focus:border-polaris-400 focus:outline-none dark:border-white/[0.14] dark:bg-paper-deep"
+            className="min-w-[200px] flex-[1_1_220px] rounded-lg border border-polaris-200 bg-paper-card px-3 py-2 text-[13px] text-ink focus:border-polaris-400 focus:outline-none dark:border-white/[0.14] dark:bg-paper-deep"
             maxLength={240}
             onKeyDown={(e) => { if (e.key === "Enter") void add(); }}
           />
@@ -140,7 +140,7 @@ export function SettingsMemory() {
             value={addCat}
             onChange={(v) => setAddCat(v as Category)}
             variant="input"
-            className="sm:w-[170px] shrink-0"
+            className="w-[170px] flex-[0_1_170px] min-w-[140px]"
             options={(Object.keys(CATEGORY_LABEL) as Category[]).map((c) => ({
               value: c,
               label: CATEGORY_LABEL[c],
@@ -150,7 +150,7 @@ export function SettingsMemory() {
             type="button"
             onClick={() => void add()}
             disabled={busy || addText.trim().length < 3}
-            className="rounded-lg bg-ink text-paper px-4 py-2 text-[12.5px] font-semibold hover:bg-polaris-700 transition-colors disabled:opacity-50"
+            className="shrink-0 rounded-lg bg-ink text-paper px-4 py-2 text-[12.5px] font-semibold hover:bg-polaris-700 transition-colors disabled:opacity-50"
           >
             Remember
           </button>
@@ -173,9 +173,9 @@ export function SettingsMemory() {
                 <Tag tone={CATEGORY_TONE[cat]}>{CATEGORY_LABEL[cat]}</Tag>
                 <span className="text-[11px] text-ink-muted">{grouped[cat].length}</span>
               </div>
-              <ul className="divide-y divide-polaris-500/10 rounded-xl ring-1 ring-inset ring-polaris-500/10 overflow-hidden">
+              <ul className="divide-y divide-polaris-500/10 rounded-xl ring-1 ring-inset ring-polaris-500/10 overflow-hidden dark:divide-white/[0.06] dark:ring-white/[0.08]">
                 {grouped[cat].map((f) => (
-                  <li key={f.id} className="px-3 py-2.5 flex items-start gap-3 bg-white">
+                  <li key={f.id} className="px-3 py-2.5 flex items-start gap-3 bg-paper-card dark:bg-white/[0.03]">
                     <div className="min-w-0 flex-1">
                       <div className="text-[13px] text-ink">{f.text}</div>
                       <div className="text-[10.5px] font-mono text-ink-muted mt-0.5">

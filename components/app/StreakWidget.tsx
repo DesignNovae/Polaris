@@ -197,6 +197,13 @@ function Flame({ lit }: { lit: boolean }) {
 /* ─── detail overlay ─── */
 
 function StreakDetail({ data, onClose }: { data: StreakDto; onClose: () => void }) {
+  // Escape closes, as every other dialog here does.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
   // 8-week heatmap: columns = weeks (oldest → newest), rows = Mon..Sun.
   const daySet = new Set(data.days);
   const frozenSet = new Set(data.frozenDays);

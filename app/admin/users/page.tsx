@@ -78,7 +78,7 @@ export default function AdminUsersPage() {
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder="Search name or email…"
-          className="w-64 max-w-full rounded-full border border-polaris-200 bg-white px-4 py-2 text-sm focus:border-polaris-400 focus:outline-none"
+          className="w-64 max-w-full rounded-full border border-polaris-200 bg-white px-4 py-2 text-sm text-ink placeholder:text-ink-muted dark:border-white/[0.14] dark:bg-paper-deep focus:border-polaris-400 focus:outline-none"
         />
         <span className="text-xs text-ink-muted">{filtered.length} users</span>
       </div>

@@ -12,7 +12,7 @@
  */
 
 import { useEffect, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { Card } from "./ui";
 import { cn } from "@/lib/cn";
 
@@ -86,7 +86,6 @@ export function SettingsShell({
   snapshot: React.ReactNode;
   basePath?: string;
 }) {
-  const router = useRouter();
   const search = useSearchParams();
   const initial = isValidTab(search.get("tab")) ? (search.get("tab") as SettingsSectionId) : DEFAULT;
   const [active, setActive] = useState<SettingsSectionId>(initial);
@@ -98,14 +97,17 @@ export function SettingsShell({
     if (isValidTab(requested)) setActive(requested);
   }, [search]);
 
-  // Keep the URL in sync (deep-linking) - but don't push scroll.
+  // Keep the URL in sync for deep links. history.replaceState, not
+  // router.replace: the router re-fetched the whole server-rendered page on
+  // every click, and when that answer landed after a second click it moved
+  // the URL - and with it the tab - back to the first one. Next keeps
+  // useSearchParams in step with replaceState, with no request at all.
   useEffect(() => {
-    const next = new URLSearchParams(Array.from(search.entries()));
+    const next = new URLSearchParams(window.location.search);
     if (next.get("tab") === active) return;
     next.set("tab", active);
     const settingsPath = basePath ? `${basePath}/settings` : "/settings";
-    router.replace(`${settingsPath}?${next.toString()}`, { scroll: false });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    window.history.replaceState(window.history.state, "", `${settingsPath}?${next.toString()}${window.location.hash}`);
   }, [active, basePath]);
 
   return (
