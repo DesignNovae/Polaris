@@ -28,7 +28,10 @@ export function StableText({
   const sizers = [...new Set([text, ...(variants ?? [translateUiText(text)])])].filter(Boolean);
   const cell = cn("col-start-1 row-start-1", truncate && "truncate");
   return (
-    <span className={cn("inline-grid justify-items-center", className)}>
+    // With truncate, the single column must be allowed to shrink: an `auto`
+    // grid track grows to its text, so a max-width on the wrapper never
+    // reached the ellipsis and long names spilled over what follows them.
+    <span className={cn("inline-grid justify-items-center", truncate && "min-w-0 grid-cols-[minmax(0,1fr)] justify-items-stretch", className)}>
       <span className={cell}>{text}</span>
       {sizers.length > 1 && sizers.map((version) => (
         <span key={version} aria-hidden data-no-translate className={cn(cell, "invisible")}>{version}</span>

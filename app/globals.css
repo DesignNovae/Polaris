@@ -341,11 +341,23 @@ html:has(.polaris-workspace-shell) body::-webkit-scrollbar {
   container: workspace-toolbar / inline-size;
 }
 
+/* Expanded search on a narrow bar: it lies over the whole bar, so it must be
+   solid - at the field's usual 6% tint the title, coins and buttons showed
+   through the input. */
+.workspace-topbar .workspace-search-open > label {
+  height: 40px;
+  background: #1f1612;
+  box-shadow: 0 0 0 1px rgba(227, 176, 136, 0.35), 0 10px 30px -10px rgba(0, 0, 0, 0.8);
+}
+html[data-theme="light"] .workspace-topbar .workspace-search-open > label { background: #2a1d15; }
+
 /* The full search field appears only when the bar itself has room for it.
    Keyed to the viewport (2xl) it switched on beside an open Strategist rail
    too, shrank to ~24px and pushed its ⌘K hint over the progress pill. */
 @container workspace-toolbar (min-width: 1200px) {
   .workspace-topbar .workspace-search { position: relative; inset: auto; flex: 1 1 240px; min-width: 240px; max-width: 420px; margin-left: 24px; }
+  /* Wide bar: the field sits inline, so it keeps its light inline look. */
+  .workspace-topbar .workspace-search-open > label { height: 36px; background: rgba(255, 255, 255, 0.09); box-shadow: none; }
   .workspace-topbar .workspace-search-trigger { display: none; }
   .workspace-topbar .workspace-search-field { display: flex; }
 }

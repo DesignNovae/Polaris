@@ -153,7 +153,8 @@ function fmtDate(date: string): string {
 
 export function DeadlinesClient({ initial, demo = false }: { initial: UiDeadline[]; demo?: boolean }) {
   const [items, setItems] = useState<UiDeadline[]>(initial);
-  const [view, setView] = useState<View>(demo ? "month" : "agenda");
+  // Month is the default everywhere: the calendar is what students scan first.
+  const [view, setView] = useState<View>("month");
   const [openId, setOpenId] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState<string | null>(null); // prefill date
   const [monthAnchor, setMonthAnchor] = useState(() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); });
@@ -924,14 +925,35 @@ function CreateModal({
 function Segment<T extends string>({
   options, value, onChange,
 }: { options: { value: T; label: string }[]; value: T; onChange: (v: T) => void }) {
+  // The chosen view is a filled copper pill that slides between options, so
+  // it reads at a glance in both themes (the old card-on-card tint did not).
   return (
-    <div className="inline-flex p-0.5 bg-paper-deep rounded-lg hairline">
-      {options.map((o) => (
-        <button key={o.value} onClick={() => onChange(o.value)}
-          className={cn("h-8 px-3 text-[12px] font-medium rounded-md transition-colors", value === o.value ? "bg-paper-card text-ink shadow-sm" : "text-ink-dim hover:text-ink")}>
-          {o.label}
-        </button>
-      ))}
+    <div role="tablist" aria-label="Deadline view" className="inline-flex gap-0.5 rounded-xl bg-paper-deep p-1 ring-1 ring-inset ring-polaris-500/15 dark:bg-black/30 dark:ring-white/[0.1]">
+      {options.map((o) => {
+        const on = value === o.value;
+        return (
+          <button
+            key={o.value}
+            type="button"
+            role="tab"
+            aria-selected={on}
+            onClick={() => onChange(o.value)}
+            className={cn(
+              "relative h-8 rounded-lg px-3.5 text-[12.5px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-polaris-400/60",
+              on ? "text-white" : "text-ink-dim hover:text-ink",
+            )}
+          >
+            {on && (
+              <motion.span
+                layoutId="deadline-view-pill"
+                className="absolute inset-0 rounded-lg bg-gradient-to-b from-polaris-400 to-polaris-600 shadow-[0_4px_12px_-4px_rgba(139,94,60,0.7),inset_0_1px_0_rgba(255,255,255,0.25)]"
+                transition={{ type: "spring", stiffness: 420, damping: 34 }}
+              />
+            )}
+            <span className="relative">{o.label}</span>
+          </button>
+        );
+      })}
     </div>
   );
 }

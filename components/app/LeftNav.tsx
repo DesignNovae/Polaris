@@ -8,7 +8,7 @@
  */
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { NAV, NAV_FOOTER } from "@/lib/nav";
 import { planMeets } from "@/lib/features";
@@ -67,6 +67,41 @@ export function LeftNav({
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, []);
+
+  // "G then a letter" jumps to a page - the shortcuts the sidebar shows on
+  // hover. Inactive while typing (inputs, text areas, editors) or with a
+  // modifier held, so a "g" in a chat message never navigates.
+  const router = useRouter();
+  useEffect(() => {
+    const targets = new Map<string, string>();
+    for (const item of [...NAV, ...NAV_FOOTER]) {
+      const letter = item.shortcut?.match(/^G ([A-Z])$/)?.[1]?.toLowerCase();
+      if (letter) targets.set(letter, item.id === "roadmap" && basePath ? basePath : `${basePath}/${item.id}`);
+    }
+    let armedAt = 0;
+    function typing(el: EventTarget | null) {
+      const node = el as HTMLElement | null;
+      if (!node) return false;
+      const tag = node.tagName;
+      return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || node.isContentEditable;
+    }
+    function onKey(e: KeyboardEvent) {
+      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
+      if (typing(e.target) || typing(document.activeElement)) return;
+      if (document.querySelector("[aria-modal='true'], dialog[open]")) return;
+      const key = e.key.toLowerCase();
+      const now = Date.now();
+      if (armedAt && now - armedAt < 1200) {
+        armedAt = 0;
+        const href = targets.get(key);
+        if (href) { e.preventDefault(); router.push(href); }
+        return;
+      }
+      if (key === "g" && !e.shiftKey) armedAt = now;
+    }
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [basePath, router]);
 
   return (
     <>
@@ -197,7 +232,10 @@ function Item({ item, activeId, plan, basePath, small }: { item: NavItem; active
         href={item.id === "roadmap" && basePath ? basePath : `${basePath}/${item.id}`}
         // A locked item still opens its page, which explains the plan it
         // needs and offers the upgrade; the pill says so before the click.
-        title={locked ? `${item.label} is on ${item.minPlan === "elite" ? "Elite" : "Pro and Elite"}` : undefined}
+        title={locked
+          ? `${item.label} is on ${item.minPlan === "elite" ? "Elite" : "Pro and Elite"}`
+          : item.shortcut ? `Shortcut: press ${item.shortcut.replace(" ", " then ")}` : undefined}
+        aria-keyshortcuts={item.shortcut ? item.shortcut.replace(" ", " ").toLowerCase() : undefined}
         className={cn(
           "group w-full flex items-center gap-2.5 rounded-lg pl-2.5 pr-2 py-1.5 transition-colors text-left",
           active

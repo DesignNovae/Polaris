@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { KBD } from "./ui";
@@ -38,8 +38,38 @@ export function WorkspaceSearch({ basePath, lang }: { basePath: string; lang: La
   }, []);
 
   useEffect(() => {
-    if (mobileOpen) document.getElementById("top-search")?.focus();
+    if (!mobileOpen) return;
+    // Show the results as soon as the field opens, rather than relying on
+    // the focus event (which the browser skips when the window is inactive).
+    setOpen(true);
+    document.getElementById("top-search")?.focus();
   }, [mobileOpen]);
+
+  // A press anywhere outside the search closes it. This used to be a
+  // full-screen "fixed" button, but the top bar's backdrop blur makes it the
+  // containing block for fixed children, so that layer only covered the bar
+  // and clicks on the page below never reached it.
+  const rootRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open && !mobileOpen) return;
+    const onPointer = (event: PointerEvent) => {
+      if (rootRef.current && !rootRef.current.contains(event.target as Node)) {
+        setOpen(false);
+        setMobileOpen(false);
+      }
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") { setOpen(false); setMobileOpen(false); }
+    };
+    // Capture phase: page widgets (the roadmap canvas, drag areas) stop
+    // their own pointer events from bubbling, which hid the press from us.
+    document.addEventListener("pointerdown", onPointer, true);
+    document.addEventListener("keydown", onKey, true);
+    return () => {
+      document.removeEventListener("pointerdown", onPointer, true);
+      document.removeEventListener("keydown", onKey, true);
+    };
+  }, [open, mobileOpen]);
 
   const normalized = query.trim().toLowerCase();
   const results = useMemo(() => {
@@ -56,6 +86,7 @@ export function WorkspaceSearch({ basePath, lang }: { basePath: string; lang: La
 
   return (
     <div
+      ref={rootRef}
       className={cn(
         "workspace-search relative min-w-0",
         mobileOpen ? "workspace-search-open absolute inset-x-3 z-40" : "shrink-0",
@@ -90,12 +121,22 @@ export function WorkspaceSearch({ basePath, lang }: { basePath: string; lang: La
           placeholder={lang === "bn" ? "খুঁজুন বা খুলুন…" : "Search or open…"}
           className="min-w-0 flex-1 bg-transparent text-[13px] text-paper outline-none placeholder:text-paper/40"
         />
-        <span className="workspace-search-kbd hidden shrink-0 md:inline-flex"><KBD>⌘K</KBD></span>
+        {mobileOpen ? (
+          <button
+            type="button"
+            onClick={() => { setOpen(false); setMobileOpen(false); setQuery(""); }}
+            aria-label={lang === "bn" ? "খোঁজা বন্ধ করুন" : "Close search"}
+            className="grid h-7 w-7 shrink-0 place-items-center rounded-md text-paper/60 transition-colors hover:bg-white/[0.08] hover:text-paper focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-polaris-400/60"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><path d="M6 6l12 12M18 6 6 18" /></svg>
+          </button>
+        ) : (
+          <span className="workspace-search-kbd hidden shrink-0 md:inline-flex"><KBD>⌘K</KBD></span>
+        )}
       </label>
       <AnimatePresence>
         {open && (
           <>
-            <button aria-label="Close search" className="fixed inset-0 z-30 cursor-default" onClick={() => { setOpen(false); setMobileOpen(false); }} />
             <motion.div initial={{ opacity: 0, y: -6, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -6, scale: 0.98 }} className="absolute left-0 right-0 top-11 z-40 overflow-hidden rounded-2xl border border-white/[0.10] bg-[#1d1512]/95 p-2 shadow-2xl backdrop-blur-xl">
               <div className="px-2 pb-1.5 pt-1 text-[9px] font-semibold uppercase tracking-[0.2em] text-paper/40">{lang === "bn" ? "কর্মক্ষেত্রের ফলাফল" : "Workspace results"}</div>
               {results.map((item, index) => (

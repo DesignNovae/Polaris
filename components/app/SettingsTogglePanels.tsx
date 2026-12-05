@@ -231,15 +231,18 @@ function Segment<T extends string>({
   onChange: (v: T) => void;
 }) {
   return (
-    <div className="inline-flex p-0.5 bg-paper-soft rounded-lg ring-1 ring-inset ring-polaris-500/10">
+    <div className="inline-flex gap-0.5 rounded-xl bg-paper-deep p-1 ring-1 ring-inset ring-polaris-500/15 dark:bg-black/30 dark:ring-white/[0.1]">
       {options.map((o) => (
         <button
           key={o.value}
           type="button"
           onClick={() => onChange(o.value)}
+          aria-pressed={value === o.value}
           className={cn(
-            "h-8 px-3 text-[12.5px] font-medium rounded-md transition-colors",
-            value === o.value ? "bg-paper-card text-ink shadow-sm" : "text-ink-dim hover:text-ink",
+            "h-8 px-3.5 text-[12.5px] font-semibold rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-polaris-400/60",
+            value === o.value
+              ? "bg-gradient-to-b from-polaris-400 to-polaris-600 text-white shadow-[0_4px_12px_-4px_rgba(139,94,60,0.7),inset_0_1px_0_rgba(255,255,255,0.25)]"
+              : "text-ink-dim hover:text-ink",
           )}
         >
           {o.label}

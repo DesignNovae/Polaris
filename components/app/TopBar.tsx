@@ -275,16 +275,16 @@ export function TopBar({ basePath = "", demoUser, demoProgress }: TopBarProps = 
               aria-haspopup="menu"
               aria-expanded={profileOpen}
               className={cn(
-                "h-9 inline-flex items-center gap-2 pl-1.5 pr-2.5 rounded-full ring-1 ring-inset transition-all",
+                "h-9 inline-flex min-w-0 max-w-[210px] items-center gap-2 pl-1.5 pr-2.5 rounded-full ring-1 ring-inset transition-all",
                 profileOpen
                   ? "bg-white/[0.12] ring-white/[0.18]"
                   : "bg-white/[0.06] ring-white/[0.10] hover:bg-white/[0.10] hover:-translate-y-px",
               )}
-              title="Account"
+              title={name ? `Account - ${name}` : "Account"}
             >
               <HeaderAvatar url={avatarUrl} initials={initials} size={26} tone={planTone} />
               <StableText
-                className="workspace-account-name hidden md:inline-grid text-[12.5px] font-medium text-paper max-w-[132px]"
+                className="workspace-account-name hidden md:inline-grid min-w-0 text-left text-[12.5px] font-medium text-paper max-w-[132px]"
                 text={name || "Account"}
                 truncate
               />
@@ -472,7 +472,7 @@ function SearchGlyph() {
 function ChevGlyph({ open }: { open: boolean }) {
   return (
     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
-      className={cn("text-paper/55 transition-transform duration-200", open && "rotate-180")}>
+      className={cn("shrink-0 text-paper/55 transition-transform duration-200", open && "rotate-180")}>
       <path d="M6 9l6 6 6-6" />
     </svg>
   );
